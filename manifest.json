@@ -1,10 +1,18 @@
 {
   "manifest_version": 3,
   "name": "No Tilt Chess",
-  "version": "1.0.0",
-  "description": "Set a daily defeat limit on Chess.com and lock the site until tomorrow once you reach it.",
-  "permissions": ["storage", "tabs"],
-  "host_permissions": ["*://chess.com/*", "*://*.chess.com/*"],
+  "version": "1.1.0",
+  "description": "Set a daily defeat limit on Chess.com and lock the site until tomorrow once you reach it. Defeats are read from Chess.com's own game results.",
+  "permissions": [
+    "storage",
+    "tabs",
+    "alarms",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "*://chess.com/*",
+    "*://*.chess.com/*"
+  ],
   "homepage_url": "https://github.com/NgrimaldiN/extension-chrome-chess",
   "background": {
     "service_worker": "src/background/service-worker.js",
@@ -26,23 +34,36 @@
   },
   "content_scripts": [
     {
-      "matches": ["*://chess.com/*", "*://*.chess.com/*"],
-      "js": ["src/content/entry.js"],
+      "matches": [
+        "*://chess.com/*",
+        "*://*.chess.com/*"
+      ],
+      "js": [
+        "src/content/entry.js"
+      ],
       "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://chess.com/*",
+        "*://*.chess.com/*"
+      ],
+      "js": [
+        "src/content/page-user.js"
+      ],
+      "run_at": "document_end",
+      "world": "MAIN"
     }
   ],
   "web_accessible_resources": [
     {
       "resources": [
-        "src/content/bootstrap.js",
-        "src/shared/chess-url.js",
-        "src/shared/content-detection.js",
-        "src/shared/date.js",
-        "src/shared/daily-limit.js",
-        "src/shared/lock-state.js",
-        "src/shared/loss-signals.js"
+        "src/content/bootstrap.js"
       ],
-      "matches": ["*://chess.com/*", "*://*.chess.com/*"]
+      "matches": [
+        "*://chess.com/*",
+        "*://*.chess.com/*"
+      ]
     }
   ]
 }

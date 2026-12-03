@@ -8,87 +8,50 @@
     <link rel="stylesheet" href="./popup.css" />
   </head>
   <body>
-    <main class="popup-app">
-      <header class="chrome-bar">
-        <div class="brand-lockup">
-          <span class="brand-badge" aria-hidden="true">
-            <img
-              class="brand-badge__image"
-              src="../../assets/icons/icon-source.svg"
-              alt=""
-            />
-          </span>
-          <div class="brand-copy">
-            <p class="brand-label">No Tilt Chess</p>
-            <p class="brand-subtitle">Daily loss lock</p>
-          </div>
-        </div>
+    <header class="popup-header">
+      <div class="brand">
+        <img class="brand-mark" src="../../assets/icons/icon-48.png" width="20" height="20" alt="" />
+        <span class="brand-name">No Tilt Chess</span>
+      </div>
+      <p class="badge" id="status-chip">Monitoring</p>
+    </header>
 
-        <p class="state-pill" id="status-chip">Monitoring</p>
-      </header>
+    <main>
+      <section class="popup-section" aria-label="Current status">
+        <p class="eyebrow" id="hero-accent">Daily defeat limit</p>
+        <h1 class="status-title" id="status-title">Ready for the next game</h1>
+        <p class="status-copy" id="status-copy">
+          Once you reach today's defeat limit, No Tilt Chess locks the site until tomorrow.
+        </p>
 
-      <section class="hero-card surface-card" aria-label="Current status">
-        <div class="hero-copy">
-          <p class="section-kicker" id="hero-accent">Loss cooldown</p>
-          <h1 id="status-title">Ready for the next game</h1>
-          <p class="hero-text" id="status-copy">
-            If Chess.com shows a loss today, No Tilt Chess will lock the site until tomorrow.
-          </p>
-        </div>
-
-        <div class="hero-visual" aria-hidden="true">
-          <div class="visual-window">
-            <span>Play</span>
-            <span class="visual-window-dot"></span>
-          </div>
-
-          <div class="board-visual visual-stage">
-            <div class="visual-overlay">
-              <span class="visual-tag">Today</span>
-              <span class="visual-line visual-line--long"></span>
-              <span class="visual-line"></span>
-            </div>
-          </div>
-        </div>
-
-        <dl class="hero-metrics">
-          <div class="metric-card">
-            <dt>Status</dt>
+        <dl class="details status-details">
+          <div class="details-row">
+            <dt>Today</dt>
             <dd id="status-value">Watching for losses</dd>
           </div>
-
-          <div class="metric-card">
+          <div class="details-row details-row--unlock">
             <dt>Unlocks</dt>
             <dd id="unlock-value">Not locked</dd>
           </div>
-
-          <div class="metric-card metric-card--wide">
-            <dt>Scope</dt>
-            <dd>All Chess.com pages</dd>
+          <div class="details-row">
+            <dt>Account</dt>
+            <dd id="account-value">Open Chess.com while signed in</dd>
+          </div>
+          <div class="details-row">
+            <dt>Cold Turkey</dt>
+            <dd id="cold-turkey-value">Checking…</dd>
           </div>
         </dl>
       </section>
 
-      <section class="settings-panel" aria-label="Cooldown settings">
-        <div class="settings-head">
-          <div>
-            <p class="section-kicker">Cooldown trigger</p>
-            <h2>Daily defeat limit</h2>
+      <section class="popup-section" aria-label="Settings">
+        <div class="field">
+          <label class="field-label" for="daily-defeat-limit">Daily defeat limit</label>
+          <div class="select">
+            <select id="daily-defeat-limit" name="daily-defeat-limit" aria-describedby="limit-note"></select>
           </div>
         </div>
-
-        <div class="limit-setting">
-          <label class="limit-setting__label" for="daily-defeat-limit">Start cooldown after</label>
-          <div class="limit-setting__control">
-            <select id="daily-defeat-limit" name="daily-defeat-limit" aria-describedby="limit-note">
-            </select>
-            <span class="limit-setting__suffix">defeats in one day</span>
-          </div>
-        </div>
-
-        <p class="soft-note" id="limit-note">
-          You can change this anytime before cooldown starts.
-        </p>
+        <p class="field-note" id="limit-note">Changes apply from tomorrow.</p>
       </section>
     </main>
 

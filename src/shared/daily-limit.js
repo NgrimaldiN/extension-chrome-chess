@@ -1,16 +1,14 @@
-import { toLocalDateKey } from "./date.js";
+import { addDaysToDateKey, toDayKey } from "./date.js";
 
 export const DEFAULT_DAILY_DEFEAT_LIMIT = 1;
 export const MAX_DAILY_DEFEAT_LIMIT = 10;
 
-function normalizeDefeatCount(value) {
-  const parsedValue = Number.parseInt(value ?? 0, 10);
-
-  if (!Number.isFinite(parsedValue) || parsedValue < 0) {
-    return 0;
+function normalizeLossGameIds(value) {
+  if (!Array.isArray(value)) {
+    return [];
   }
 
-  return parsedValue;
+  return [...new Set(value.map(String))];
 }
 
 export function normalizeDailyDefeatLimit(value) {
@@ -24,38 +22,125 @@ export function normalizeDailyDefeatLimit(value) {
 }
 
 export function getCurrentDailyProgress(progress, now = new Date()) {
-  const dateKey = toLocalDateKey(now);
-
-  if (progress?.dateKey !== dateKey) {
-    return {
-      dateKey,
-      defeatCount: 0,
-    };
-  }
+  const dateKey = toDayKey(now);
+  const lossGameIds = progress?.dateKey === dateKey
+    ? normalizeLossGameIds(progress.lossGameIds)
+    : [];
 
   return {
     dateKey,
-    defeatCount: normalizeDefeatCount(progress.defeatCount),
+    lossGameIds,
+    defeatCount: lossGameIds.length,
   };
 }
 
-export function recordDetectedLoss({
+// Defeats are keyed by Chess.com game id, so seeing the same game from the
+// archive, the live callback or a reload never counts it twice.
+export function mergeDetectedLosses({
   progress,
+  lossGameIds = [],
   dailyDefeatLimit = DEFAULT_DAILY_DEFEAT_LIMIT,
   now = new Date(),
 } = {}) {
   const currentProgress = getCurrentDailyProgress(progress, now);
-  const nextDefeatCount = currentProgress.defeatCount + 1;
+  const mergedLossGameIds = normalizeLossGameIds([
+    ...currentProgress.lossGameIds,
+    ...lossGameIds,
+  ]);
+  const defeatCount = mergedLossGameIds.length;
   const normalizedLimit = normalizeDailyDefeatLimit(dailyDefeatLimit);
 
   return {
     progress: {
       dateKey: currentProgress.dateKey,
-      defeatCount: nextDefeatCount,
+      lossGameIds: mergedLossGameIds,
     },
-    defeatCount: nextDefeatCount,
+    defeatCount,
+    newDefeatCount: defeatCount - currentProgress.defeatCount,
     dailyDefeatLimit: normalizedLimit,
-    reachedLimit: nextDefeatCount >= normalizedLimit,
-    remainingDefeats: Math.max(0, normalizedLimit - nextDefeatCount),
+    reachedLimit: defeatCount >= normalizedLimit,
+    remainingDefeats: Math.max(0, normalizedLimit - defeatCount),
+  };
+}
+
+function isConfiguredLimit(settings) {
+  return Number.isFinite(Number.parseInt(settings?.dailyDefeatLimit, 10));
+}
+
+function normalizePendingLimit(pending) {
+  if (!pending?.effectiveDateKey || !isConfiguredLimit({ dailyDefeatLimit: pending.value })) {
+    return null;
+  }
+
+  return {
+    value: normalizeDailyDefeatLimit(pending.value),
+    effectiveDateKey: String(pending.effectiveDateKey),
+  };
+}
+
+// The limit in force today, after promoting a scheduled change whose day has
+// come. `promoted` tells the caller to persist the result.
+export function resolveDailyLimitSettings(settings, now = new Date()) {
+  const todayKey = toDayKey(now);
+  let dailyDefeatLimit = normalizeDailyDefeatLimit(settings?.dailyDefeatLimit);
+  let pendingDailyDefeatLimit = normalizePendingLimit(settings?.pendingDailyDefeatLimit);
+  let promoted = false;
+
+  if (pendingDailyDefeatLimit && pendingDailyDefeatLimit.effectiveDateKey <= todayKey) {
+    dailyDefeatLimit = pendingDailyDefeatLimit.value;
+    pendingDailyDefeatLimit = null;
+    promoted = true;
+  }
+
+  return {
+    isConfigured: isConfiguredLimit(settings),
+    dailyDefeatLimit,
+    pendingDailyDefeatLimit,
+    promoted,
+  };
+}
+
+export function getMinimumImmediateDailyDefeatLimit(todayDefeatCount = 0) {
+  return Math.min(
+    MAX_DAILY_DEFEAT_LIMIT,
+    Math.max(DEFAULT_DAILY_DEFEAT_LIMIT, todayDefeatCount + 1),
+  );
+}
+
+// The very first choice applies right away so a fresh install is not stuck on
+// the default. Every later change only takes effect the next local day, so the
+// limit can't be raised in the middle of a tilted session.
+export function scheduleDailyDefeatLimit({
+  settings,
+  requestedLimit,
+  todayDefeatCount = 0,
+  now = new Date(),
+} = {}) {
+  const current = resolveDailyLimitSettings(settings, now);
+  const limit = normalizeDailyDefeatLimit(requestedLimit);
+
+  if (!current.isConfigured) {
+    if (limit < getMinimumImmediateDailyDefeatLimit(todayDefeatCount)) {
+      return { ok: false, error: "limit-too-low" };
+    }
+
+    return {
+      ok: true,
+      appliesNow: true,
+      settings: { dailyDefeatLimit: limit, pendingDailyDefeatLimit: null },
+    };
+  }
+
+  const pendingDailyDefeatLimit = limit === current.dailyDefeatLimit
+    ? null
+    : { value: limit, effectiveDateKey: addDaysToDateKey(toDayKey(now), 1) };
+
+  return {
+    ok: true,
+    appliesNow: false,
+    settings: {
+      dailyDefeatLimit: current.dailyDefeatLimit,
+      pendingDailyDefeatLimit,
+    },
   };
 }

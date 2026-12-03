@@ -1,63 +1,67 @@
 # No Tilt Chess
 
-Chrome extension that locks Chess.com for the rest of the local day once your daily defeat limit is reached.
+A Chrome extension for Chess.com players who tilt: set a daily defeat limit, and once you reach it Chess.com is locked until tomorrow morning.
+
+![Block page with the extension popup open](assets/store-popup-overlay-screenshot-1280x800.png)
 
 ## What it does
 
-- watches Chess.com pages with a DOM observer
-- scores several defeat signals instead of trusting one brittle selector
-- stores the lock in `chrome.storage.local` for the current local day
-- redirects any new Chess.com visit to an internal block page until the next day
-- shows the current status from the extension popup
+- You pick a daily defeat limit in the popup. A new limit applies from the next day, so it can't be raised mid-session (the very first choice after install applies immediately).
+- Results are read from Chess.com's own game data, not guessed from page text. Each lost game is counted once, by its Chess.com game id.
+- The day runs from 07:00 to 07:00: games after midnight count toward the evening before, and a lock lasts until 07:00.
+- Once the limit is reached, every Chess.com visit is redirected to a local block page with a countdown.
+- Optionally, the lock is mirrored into a locked [Cold Turkey Blocker](https://getcoldturkey.com) block, so disabling the extension doesn't lift it (macOS, see below).
+- Everything stays in `chrome.storage.local`. No account, no analytics, no server.
 
-## Detection strategy
+![The popup during the day and once the limit is reached](assets/readme-popup-states.png)
 
-The extension looks for combinations such as:
+## Install
 
-- direct defeat phrases like `You lost` or `Vous avez perdu`
-- winner headlines like `Black won` or `Les Noirs ont gagne`
-- negative rating changes like `(-8)` near rating labels
-- post-game UI hints like `Game Review`, `Analysis`, or localized review panels
-- final scores when the local player color can be inferred
+Load it unpacked:
 
-## Release assets
+1. Clone the repo: `git clone https://github.com/NgrimaldiN/extension-chrome-chess.git`
+2. Open `chrome://extensions` and enable Developer mode.
+3. Click "Load unpacked" and select the cloned folder.
+4. Open a Chess.com page while signed in, so the extension learns your username.
 
-- `assets/icons/`: Chrome-ready icons
-- `CHROME_WEB_STORE.md`: ready-to-paste store copy, privacy notes, and publish checklist
-- `npm run package:extension`: builds a clean upload zip in `dist/`
+There is no build step. Node is only needed for the checks and the packaging script.
 
-## Project structure
+## How defeats are detected
 
-- `manifest.json`: Chrome MV3 manifest
-- `src/shared/`: pure helpers and loss heuristics
-- `src/background/`: service worker and lock state authority
-- `src/content/`: gatekeeper plus live loss observer for Chess.com
-- `src/pages/`: local block page shown after a loss
-- `src/popup/`: popup status UI
-- `tests/`: Node test suite
-- `scripts/lint.mjs`: lightweight syntax and manifest validator
+- `page-user.js` runs in the page and reads the signed-in username from `window.context.user`. Every account seen signed in is tracked.
+- When the game-over panel appears, the service worker fetches `https://www.chess.com/callback/live/game/<id>` and compares `colorOfWinner` with your color. This gives an instant answer.
+- Every minute while a Chess.com tab is open, and on page visits (at most every 15 s), it also reads the public archive `https://api.chess.com/pub/player/<user>/games/<yyyy>/<mm>`. That catches abandoned games and games played on another device.
+- A game counts as a defeat when your side's result is anything other than a win or a draw (`checkmated`, `resigned`, `timeout`, `abandoned`, ...) and it ended today.
+- Watching someone else's game never counts, and neither does reviewing an older one.
 
-## Local commands
+## Cold Turkey bridge (macOS, optional)
+
+A Chrome extension can be switched off in two clicks. If Cold Turkey Blocker (Pro) is installed, the extension also starts a Cold Turkey block called `Chess`, locked until 07:00, through a native messaging host:
 
 ```bash
-npm run lint
-npm test
-npm run check
-npm run package:extension
+native-host/install.sh            # for the unpacked extension in this folder
+native-host/install.sh <ext-id>   # or for another extension id (e.g. a store install)
 ```
 
-## Loading the extension
+The script registers the host in `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/` and creates the `Chess` block (chess.com) if it is missing. The host (`native-host/no_tilt_chess_host.py`) only handles two messages: start `Chess` locked until a given time, and report its status. Cold Turkey refuses to stop a locked block from the command line. The popup shows the bridge state under "Cold Turkey".
 
-1. Open `chrome://extensions`
-2. Enable Developer Mode
-3. Click Load unpacked
-4. Select this folder
+## Development
 
-## Manual verification
+```bash
+npm run check               # lint + tests
+npm test                    # Node test suite
+npm run package:extension   # clean upload zip in dist/
+```
 
-1. Load the extension in Chrome.
-2. Open Chess.com while unlocked and confirm the popup says `Watching for losses`.
-3. Finish a game with a visible defeat result or a negative rating delta.
-4. Confirm the current tab is redirected to the block page.
-5. Try opening another Chess.com page and confirm it redirects immediately.
-6. Wait until the next local day or clear `chrome.storage.local` from the extension devtools to test unlock.
+Code layout:
+
+- `manifest.json`: Chrome MV3 manifest
+- `src/background/`: service worker, owner of the counter and the lock
+- `src/content/`: Chess.com gatekeeper and username reader
+- `src/shared/`: pure helpers (game parsing, daily limit, dates, lock state)
+- `src/pages/`: block page
+- `src/popup/`: popup
+- `native-host/`: optional Cold Turkey bridge
+- `tests/`: Node test suite
+
+Store listing copy and the privacy policy are in `CHROME_WEB_STORE.md` and `PRIVACY_POLICY.md`.

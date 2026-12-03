@@ -19,16 +19,24 @@ function formatDefeatOptionLabel(value) {
   return value === 1 ? "1 defeat" : `${value} defeats`;
 }
 
-function buildEditableLimitNote(status) {
+function buildLimitNote(status) {
   const todayDefeatCount = status?.todayDefeatCount ?? 0;
-  const minimumEditableDailyDefeatLimit =
-    status?.minimumEditableDailyDefeatLimit ?? 1;
+  const dailyDefeatLimit = status?.dailyDefeatLimit ?? 1;
+  const pending = status?.pendingDailyDefeatLimit;
 
-  if (todayDefeatCount > 0) {
-    return `You've already used ${todayDefeatCount} defeat${todayDefeatCount === 1 ? "" : "s"} today, so the limit cannot go below ${minimumEditableDailyDefeatLimit} until tomorrow.`;
+  if (!status?.isLimitConfigured) {
+    const lossNote = todayDefeatCount > 0
+      ? ` You already have ${formatDefeatOptionLabel(todayDefeatCount)} today, so it starts at ${todayDefeatCount + 1}.`
+      : "";
+
+    return `Your first choice applies now. Later changes wait until the next day.${lossNote}`;
   }
 
-  return "You can change this anytime before cooldown starts.";
+  if (pending) {
+    return `Today stays at ${formatDefeatOptionLabel(dailyDefeatLimit)}. ${formatDefeatOptionLabel(pending.value)} from tomorrow.`;
+  }
+
+  return "Changes apply from tomorrow.";
 }
 
 function applyLimitControl(status) {
@@ -36,12 +44,22 @@ function applyLimitControl(status) {
   const note = document.getElementById(LIMIT_NOTE_ID);
   const minimumEditableDailyDefeatLimit =
     status?.minimumEditableDailyDefeatLimit ?? 1;
-  const dailyDefeatLimit = Math.max(
+  const selectedLimit = Math.max(
     minimumEditableDailyDefeatLimit,
-    status?.dailyDefeatLimit ?? 1,
+    status?.pendingDailyDefeatLimit?.value ?? status?.dailyDefeatLimit ?? 1,
   );
 
   select.replaceChildren();
+
+  // Nothing is saved until a change event fires, so an unconfigured install
+  // must not look like it already has a limit.
+  if (!status?.isLimitConfigured) {
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Choose a limit";
+    placeholder.disabled = true;
+    select.append(placeholder);
+  }
 
   for (
     let optionValue = minimumEditableDailyDefeatLimit;
@@ -54,17 +72,33 @@ function applyLimitControl(status) {
     select.append(option);
   }
 
-  select.value = String(dailyDefeatLimit);
+  select.value = status?.isLimitConfigured ? String(selectedLimit) : "";
   select.disabled = !status?.canEditDailyDefeatLimit;
-  note.textContent = status?.canEditDailyDefeatLimit
-    ? buildEditableLimitNote(status)
-    : "This setting unlocks again tomorrow because cooldown is active.";
+  note.textContent = buildLimitNote(status);
+}
+
+function applyTrackedAccounts(status) {
+  const usernames = status?.trackedUsernames ?? [];
+
+  document.getElementById("account-value").textContent = usernames.length
+    ? usernames.join(", ")
+    : "Open Chess.com while signed in";
+}
+
+async function renderColdTurkeyStatus() {
+  // Asking Cold Turkey takes a few seconds, so this fills in after the rest.
+  const response = await chrome.runtime.sendMessage({ type: "GET_COLD_TURKEY_STATUS" });
+
+  document.getElementById("cold-turkey-value").textContent =
+    response?.label ?? "Not connected";
 }
 
 async function renderPopup() {
   const status = await chrome.runtime.sendMessage({ type: "GET_LOCK_STATUS" });
   applyViewModel(buildPopupViewModel(status));
   applyLimitControl(status);
+  applyTrackedAccounts(status);
+  void renderColdTurkeyStatus();
 }
 
 document.getElementById(DAILY_DEFEAT_LIMIT_SELECT_ID).addEventListener("change", async (event) => {

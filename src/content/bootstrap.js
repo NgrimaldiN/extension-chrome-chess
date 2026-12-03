@@ -1,27 +1,24 @@
-import { buildLossFingerprint, shouldReportLossFingerprint } from "../shared/content-detection.js";
-import { evaluateLossSignals } from "../shared/loss-signals.js";
-
-const ANALYZE_DELAY_MS = 300;
+const CHECK_THROTTLE_MS = 1000;
 const LOCK_TRANSITION_MS = 2200;
 
-function inferPlayerColor(root) {
-  if (
-    root.querySelector(
-      "[data-board-orientation='black'], .orientation-black, .board.flipped, .board.board-flipped",
-    )
-  ) {
-    return "black";
+// Only used as a cue that a game just ended; the result itself comes from
+// Chess.com's game data in the service worker.
+const GAME_OVER_SELECTOR = [
+  ".game-over-modal-shell-container",
+  ".game-over-modal-content",
+  ".player-game-over-component",
+].join(", ");
+
+// Set on <html> by page-user.js, which runs in the page's own JS world.
+function readSignedInUsername() {
+  const fromPageContext = document.documentElement?.dataset.noTiltChessUser;
+
+  if (fromPageContext) {
+    return fromPageContext;
   }
 
-  if (
-    root.querySelector(
-      "[data-board-orientation='white'], .orientation-white, .board:not(.flipped)",
-    )
-  ) {
-    return "white";
-  }
-
-  return "unknown";
+  const profileLink = document.querySelector("a.sidebar-link[href*='/member/']");
+  return profileLink?.pathname.split("/").filter(Boolean).pop() ?? "";
 }
 
 async function requestBlockEnforcement() {
@@ -66,103 +63,115 @@ function injectTransitionStyles() {
   style.id = "no-tilt-transition-style";
   style.textContent = `
     #no-tilt-transition {
+      --nt-background: #ffffff;
+      --nt-foreground: #1c1917;
+      --nt-foreground-soft: #44403c;
+      --nt-muted-foreground: #78716c;
+      --nt-border: #e7e5e4;
+      --nt-track: #e7e5e4;
+      --nt-lock: #b42318;
+
       position: fixed;
       inset: 0;
       z-index: 2147483647;
+      width: auto;
+      height: auto;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      border: 0;
+      overflow: visible;
       display: grid;
       place-items: center;
       padding: 24px;
-      background:
-        radial-gradient(circle at top right, rgba(105, 146, 62, 0.18), transparent 28%),
-        radial-gradient(circle at top left, rgba(78, 120, 55, 0.14), transparent 24%),
-        rgba(44, 43, 41, 0.8);
-      backdrop-filter: blur(14px);
-      animation: no-tilt-fade-in 320ms ease-out both;
+      background: rgba(12, 10, 9, 0.64);
+      font: 400 14px/1.5 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        Roboto, "Helvetica Neue", Arial, sans-serif;
+      letter-spacing: normal;
+      text-align: left;
+      text-transform: none;
+      -webkit-font-smoothing: antialiased;
+      animation: no-tilt-fade-in 150ms ease-out both;
     }
 
-    #no-tilt-transition * {
+    @media (prefers-color-scheme: dark) {
+      #no-tilt-transition {
+        --nt-background: #1c1917;
+        --nt-foreground: #fafaf9;
+        --nt-foreground-soft: #d6d3d1;
+        --nt-muted-foreground: #a8a29e;
+        --nt-border: #44403c;
+        --nt-track: #36312e;
+        --nt-lock: #c2412d;
+      }
+    }
+
+    #no-tilt-transition *,
+    #no-tilt-transition *::before,
+    #no-tilt-transition *::after {
       box-sizing: border-box;
+      margin: 0;
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: none;
     }
 
     #no-tilt-transition .nt-card {
-      width: min(100%, 448px);
-      padding: 26px;
-      border-radius: 24px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      color: #ffffff;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Helvetica, Arial, sans-serif;
-      background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 28%),
-        linear-gradient(180deg, rgba(75, 72, 71, 0.98), rgba(44, 43, 41, 0.98));
-      box-shadow:
-        0 30px 80px rgba(0, 0, 0, 0.46),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      width: min(100%, 400px);
+      padding: 24px;
+      border: 1px solid var(--nt-border);
+      border-radius: 8px;
+      background: var(--nt-background);
+      color: var(--nt-foreground);
     }
 
     #no-tilt-transition .nt-chip {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 9px 14px;
-      border-radius: 14px;
-      color: #ebf4df;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 4px;
+      background: var(--nt-lock);
+      color: #ffffff;
       font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      background: rgba(67, 80, 50, 0.94);
-      border: 1px solid rgba(88, 108, 62, 0.62);
-      box-shadow:
-        inset 0 -2px 0 rgba(0, 0, 0, 0.18),
-        inset 0 1px 0 rgba(255, 255, 255, 0.04);
-    }
-
-    #no-tilt-transition .nt-chip::before {
-      content: "";
-      width: 8px;
-      height: 8px;
-      border-radius: 999px;
-      background: #95bb55;
-      box-shadow: 0 0 0 4px rgba(149, 187, 85, 0.12);
+      font-weight: 500;
+      line-height: 1;
     }
 
     #no-tilt-transition h2 {
-      margin: 16px 0 0;
-      font-size: clamp(34px, 5vw, 48px);
-      line-height: 0.98;
-      letter-spacing: -0.03em;
-      font-weight: 800;
+      margin-top: 14px;
+      color: var(--nt-foreground);
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
     }
 
     #no-tilt-transition p {
-      margin: 14px 0 0;
-      color: rgba(255, 255, 255, 0.72);
-      font-size: 16px;
-      line-height: 1.6;
+      margin-top: 6px;
+      color: var(--nt-foreground-soft);
     }
 
     #no-tilt-transition .nt-progress {
+      height: 4px;
       margin-top: 20px;
-      height: 10px;
-      border-radius: 999px;
+      border-radius: 2px;
       overflow: hidden;
-      background: rgba(255, 255, 255, 0.08);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      background: var(--nt-track);
     }
 
     #no-tilt-transition .nt-progress-bar {
-      height: 100%;
       width: 100%;
+      height: 100%;
+      background: var(--nt-foreground);
       transform-origin: left center;
-      background: linear-gradient(90deg, #69923e, #4e7837);
       animation: no-tilt-progress ${LOCK_TRANSITION_MS}ms linear forwards;
     }
 
     #no-tilt-transition .nt-footnote {
-      margin-top: 14px;
-      color: rgba(255, 255, 255, 0.48);
+      margin-top: 10px;
+      color: var(--nt-muted-foreground);
       font-size: 13px;
-      letter-spacing: 0.03em;
     }
 
     @keyframes no-tilt-fade-in {
@@ -206,9 +215,9 @@ async function playLockTransition() {
   overlay.setAttribute("aria-live", "assertive");
   overlay.innerHTML = `
     <section class="nt-card" aria-label="Locking Chess.com for today">
-      <div class="nt-chip">Cooldown started</div>
-      <h2>Ending today's run...</h2>
-      <p>A loss was detected on Chess.com. No Tilt Chess is locking the site for the rest of the day.</p>
+      <span class="nt-chip">Locked for today</span>
+      <h2>That's it for today</h2>
+      <p>You reached today's defeat limit. No Tilt Chess is locking Chess.com for the rest of the day.</p>
       <div class="nt-progress" aria-hidden="true">
         <div class="nt-progress-bar"></div>
       </div>
@@ -216,7 +225,12 @@ async function playLockTransition() {
     </section>
   `;
 
+  // Chess.com shows its game-over and bot screens as native modal dialogs,
+  // which sit in the browser's top layer above any z-index. Showing the
+  // overlay as a popover puts it in the top layer too, above those dialogs.
+  overlay.setAttribute("popover", "manual");
   document.body.append(overlay);
+  overlay.showPopover?.();
   document.documentElement.style.overflow = "hidden";
   document.body.style.overflow = "hidden";
 
@@ -234,53 +248,36 @@ export async function bootstrapContentScript() {
 
   window.__NO_TILT_CHESS_BOOTSTRAPPED__ = true;
 
-  let analysisTimer = null;
-  let lastReportedFingerprint = "";
+  let checkTimer = null;
+  let lastReportedState = null;
 
   async function enforceBlockIfNeeded() {
     const status = await requestBlockEnforcement();
     return Boolean(status?.shouldBlock);
   }
 
-  async function analyzePage() {
-    if (!document.body) {
-      return;
-    }
-
-    const pageText = document.body.innerText;
-    const evaluation = evaluateLossSignals({
-      pageText,
-      title: document.title,
-      playerColor: inferPlayerColor(document),
-    });
-
-    if (!evaluation.shouldLock) {
-      lastReportedFingerprint = "";
-      return;
-    }
-
-    const fingerprint = buildLossFingerprint({
-      title: document.title,
-      pageText,
-    });
+  async function reportPageState() {
+    const pageState = {
+      url: window.location.href,
+      gameOver: Boolean(document.querySelector(GAME_OVER_SELECTOR)),
+      username: readSignedInUsername(),
+    };
 
     if (
-      !shouldReportLossFingerprint({
-        fingerprint,
-        lastReportedFingerprint,
-      })
+      lastReportedState &&
+      lastReportedState.url === pageState.url &&
+      lastReportedState.gameOver === pageState.gameOver &&
+      lastReportedState.username === pageState.username
     ) {
       return;
     }
 
-    const response = await chrome.runtime.sendMessage({
-      type: "LOSS_DETECTED",
-      url: window.location.href,
-      evaluation,
-      deferRedirect: true,
-    });
+    lastReportedState = pageState;
 
-    lastReportedFingerprint = fingerprint;
+    const response = await chrome.runtime.sendMessage({
+      type: "PAGE_STATE",
+      ...pageState,
+    });
 
     if (!response?.shouldBlock) {
       return;
@@ -290,21 +287,27 @@ export async function bootstrapContentScript() {
     await requestBlockEnforcement();
   }
 
-  function scheduleAnalysis() {
-    clearTimeout(analysisTimer);
-    analysisTimer = window.setTimeout(() => {
-      void analyzePage();
-    }, ANALYZE_DELAY_MS);
+  // Throttled rather than debounced: the game clock mutates the DOM every
+  // tick, which would keep postponing a debounced check forever.
+  function scheduleCheck() {
+    if (checkTimer) {
+      return;
+    }
+
+    checkTimer = window.setTimeout(() => {
+      checkTimer = null;
+      void reportPageState().catch((error) => {
+        console.error("[No Tilt Chess] page state failure", error);
+      });
+    }, CHECK_THROTTLE_MS);
   }
 
   async function handleRouteChange() {
-    lastReportedFingerprint = "";
-
     if (await enforceBlockIfNeeded()) {
       return;
     }
 
-    scheduleAnalysis();
+    scheduleCheck();
   }
 
   if (await enforceBlockIfNeeded()) {
@@ -314,7 +317,7 @@ export async function bootstrapContentScript() {
   installNavigationHooks(handleRouteChange);
 
   const observer = new MutationObserver(() => {
-    scheduleAnalysis();
+    scheduleCheck();
   });
 
   const rootNode = document.documentElement ?? document;
@@ -329,5 +332,5 @@ export async function bootstrapContentScript() {
     void handleRouteChange();
   });
 
-  scheduleAnalysis();
+  scheduleCheck();
 }

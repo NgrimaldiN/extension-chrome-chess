@@ -29,10 +29,10 @@ test("buildPopupViewModel shows lock timing when the day is locked", () => {
     {
       bodyState: "locked",
       chipLabel: "Locked",
-      title: "Daily cooldown is active",
-      copy: "Today's defeat limit was reached. Chess.com stays blocked until the next local day.",
+      title: "Locked until tomorrow",
+      copy: "You reached today's defeat limit. Chess.com unlocks at 07:00.",
       statusValue: "2 of 2 defeats used",
-      unlockValue: "March 20, 2026",
+      unlockValue: "March 20 at 07:00",
       accentLabel: "Limit reached",
     },
   );
@@ -52,9 +52,9 @@ test("buildBlockedPageViewModel shows unlocked state and shortens the source url
       bodyState: "inactive",
       chipLabel: "Ready again",
       railStatus: "Access restored",
-      headline: "The board is live again.",
+      headline: "Chess.com is unlocked",
       copy: "The daily lock has expired. Chess.com is available again.",
-      coachCopy: "Fresh day, fresh session. Your defeat counter is back at zero.",
+      coachCopy: "Your defeat count is back to zero.",
       unlockDate: "Available now",
       unlockLabel: "No active lock",
       sessionMeter: "No lock set",
@@ -78,13 +78,25 @@ test("buildBlockedPageViewModel shows locked state copy and formatted unlock dat
       bodyState: "locked",
       chipLabel: "Locked for today",
       railStatus: "Daily limit reached",
-      headline: "Tilt protection is on.",
-      copy: "Today's defeat limit was reached on Chess.com. Step away now and come back tomorrow with a clean slate.",
-      coachCopy: "Use the cooldown. Immediate rematches usually cost more than they win back.",
-      unlockDate: "March 20, 2026",
-      unlockLabel: "Back on March 20, 2026",
+      headline: "Chess.com is locked for today",
+      copy: "You reached today's defeat limit. Chess.com unlocks at 07:00.",
+      coachCopy: "Rematches straight after a loss usually cost more than they win back.",
+      unlockDate: "March 20 at 07:00",
+      unlockLabel: "Back on March 20 at 07:00",
       sessionMeter: "Daily limit reached",
       sourceLabel: "chess.com",
     },
   );
+});
+
+test("buildPopupViewModel asks for a limit before one is configured", () => {
+  const viewModel = buildPopupViewModel({
+    isLocked: false,
+    isLimitConfigured: false,
+    todayDefeatCount: 2,
+    dailyDefeatLimit: 1,
+  });
+
+  assert.equal(viewModel.title, "Choose a daily limit");
+  assert.equal(viewModel.statusValue, "2 defeats today");
 });

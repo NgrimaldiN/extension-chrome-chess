@@ -25,12 +25,22 @@ test("isLockActive stays true on the same day", () => {
   assert.equal(isLockActive(lock, new Date(2026, 2, 19, 23, 59, 59)), true);
 });
 
-test("isLockActive expires on the next local day", () => {
+test("isLockActive lasts through the night and expires at 07:00", () => {
   const lock = createDailyLock({
     now: new Date(2026, 2, 19, 23, 59, 59),
   });
 
-  assert.equal(isLockActive(lock, new Date(2026, 2, 20, 0, 0, 0)), false);
+  assert.equal(isLockActive(lock, new Date(2026, 2, 20, 6, 59, 59)), true);
+  assert.equal(isLockActive(lock, new Date(2026, 2, 20, 7, 0, 0)), false);
+});
+
+test("a lock started after midnight still ends at 07:00 that morning", () => {
+  const lock = createDailyLock({
+    now: new Date(2026, 2, 20, 1, 30, 0),
+  });
+
+  assert.equal(getUnlockDateKey(lock), "2026-03-20");
+  assert.equal(isLockActive(lock, new Date(2026, 2, 20, 7, 0, 0)), false);
 });
 
 test("getUnlockDateKey points to the next day after the loss", () => {

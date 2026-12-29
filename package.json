@@ -1,6 +1,6 @@
 {
   "name": "no-tilt-chess",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "Chrome extension that locks Chess.com once your daily defeat limit is reached.",

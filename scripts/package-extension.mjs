@@ -1,6 +1,7 @@
-import { cpSync, mkdirSync, readFileSync, rmSync, copyFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync, copyFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
+import { withoutNativeBridge } from "../src/shared/native-bridge.js";
 
 const manifest = JSON.parse(readFileSync("manifest.json", "utf8"));
 const version = manifest.version;
@@ -16,7 +17,11 @@ rmSync(zipPath, { force: true });
 
 mkdirSync(join(bundleRoot, "assets", "icons"), { recursive: true });
 
-copyFileSync("manifest.json", join(bundleRoot, "manifest.json"));
+// The store build asks for no native messaging: only the local install uses Cold Turkey.
+writeFileSync(
+  join(bundleRoot, "manifest.json"),
+  `${JSON.stringify(withoutNativeBridge(manifest), null, 2)}\n`,
+);
 cpSync("src", join(bundleRoot, "src"), { recursive: true });
 
 for (const size of [16, 32, 48, 128]) {

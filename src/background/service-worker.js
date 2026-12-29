@@ -18,6 +18,7 @@ import {
   scheduleDailyDefeatLimit,
 } from "../shared/daily-limit.js";
 import { createDailyLock, getUnlockDateKey, isLockActive } from "../shared/lock-state.js";
+import { hasNativeBridge } from "../shared/native-bridge.js";
 
 const LOCK_STORAGE_KEY = "dailyLock";
 const DAILY_PROGRESS_STORAGE_KEY = "dailyProgress";
@@ -355,6 +356,10 @@ let coldTurkeyLockInFlight = null;
 // disabling this extension doesn't lift it. Retried every minute until Cold
 // Turkey confirms it.
 function ensureColdTurkeyLock() {
+  if (!hasNativeBridge(chrome.runtime.getManifest())) {
+    return Promise.resolve();
+  }
+
   coldTurkeyLockInFlight ??= (async () => {
     const lockState = await readActiveLock();
 

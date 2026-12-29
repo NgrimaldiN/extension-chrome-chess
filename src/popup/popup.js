@@ -1,4 +1,5 @@
 import { buildPopupViewModel } from "../shared/ui-state.js";
+import { hasNativeBridge } from "../shared/native-bridge.js";
 
 const DAILY_DEFEAT_LIMIT_SELECT_ID = "daily-defeat-limit";
 const LIMIT_NOTE_ID = "limit-note";
@@ -86,6 +87,12 @@ function applyTrackedAccounts(status) {
 }
 
 async function renderColdTurkeyStatus() {
+  if (!hasNativeBridge(chrome.runtime.getManifest())) {
+    return;
+  }
+
+  document.getElementById("cold-turkey-row").hidden = false;
+
   // Asking Cold Turkey takes a few seconds, so this fills in after the rest.
   const response = await chrome.runtime.sendMessage({ type: "GET_COLD_TURKEY_STATUS" });
 

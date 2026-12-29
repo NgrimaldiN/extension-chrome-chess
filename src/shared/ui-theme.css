@@ -139,6 +139,10 @@ body[data-state="locked"] .badge {
   padding: 8px 0;
 }
 
+.details-row[hidden] {
+  display: none;
+}
+
 .details-row + .details-row {
   border-top: 1px solid var(--border);
 }

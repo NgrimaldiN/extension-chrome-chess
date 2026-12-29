@@ -17,12 +17,16 @@ A Chrome extension for Chess.com players who tilt: set a daily defeat limit, and
 
 ## Install
 
-Load it unpacked:
+From the [Chrome Web Store](https://chromewebstore.google.com/detail/eefaeffhlgjoooofebfoclcnochlpenc).
+
+Or load it unpacked:
 
 1. Clone the repo: `git clone https://github.com/NgrimaldiN/extension-chrome-chess.git`
 2. Open `chrome://extensions` and enable Developer mode.
 3. Click "Load unpacked" and select the cloned folder.
 4. Open a Chess.com page while signed in, so the extension learns your username.
+
+The Cold Turkey bridge below only exists in the unpacked install: the store version does not ask for the native messaging permission.
 
 There is no build step. Node is only needed for the checks and the packaging script.
 
@@ -40,7 +44,7 @@ A Chrome extension can be switched off in two clicks. If Cold Turkey Blocker (Pr
 
 ```bash
 native-host/install.sh            # for the unpacked extension in this folder
-native-host/install.sh <ext-id>   # or for another extension id (e.g. a store install)
+native-host/install.sh <ext-id>   # or for another unpacked extension id
 ```
 
 The script registers the host in `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/` and creates the `Chess` block (chess.com) if it is missing. The host (`native-host/no_tilt_chess_host.py`) only handles two messages: start `Chess` locked until a given time, and report its status. Cold Turkey refuses to stop a locked block from the command line. The popup shows the bridge state under "Cold Turkey".

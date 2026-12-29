@@ -1,0 +1,50 @@
+/* Same shape as Chess.com's game-over window. */
+
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 16px;
+}
+
+main {
+  width: min(400px, 100%);
+  padding: 24px 16px 16px;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 30%);
+  text-align: center;
+}
+
+h1 {
+  margin-top: 12px;
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+#reason {
+  margin-top: 8px;
+  font-weight: 700;
+}
+
+#clock {
+  margin: 24px 0;
+  padding: 12px;
+  border-radius: 5px;
+  background: var(--raised);
+  color: var(--text-strong);
+  font-size: 48px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.button {
+  height: 56px;
+  font-size: 17px;
+}
+
+.button.primary {
+  margin-top: 24px;
+  font-size: 22px;
+}

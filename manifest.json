@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "No Tilt Chess",
   "version": "1.1.0",
-  "description": "Set a daily defeat limit on Chess.com and lock the site until tomorrow once you reach it. Defeats are read from Chess.com's own game results.",
+  "description": "Set a daily defeat limit on Chess.com. Once you reach it, the site locks until morning.",
   "permissions": [
     "storage",
     "tabs",
@@ -15,7 +15,7 @@
   ],
   "homepage_url": "https://github.com/NgrimaldiN/extension-chrome-chess",
   "background": {
-    "service_worker": "src/background/service-worker.js",
+    "service_worker": "src/background.js",
     "type": "module"
   },
   "icons": {
@@ -39,9 +39,9 @@
         "*://*.chess.com/*"
       ],
       "js": [
-        "src/content/entry.js"
+        "src/content.js"
       ],
-      "run_at": "document_start"
+      "run_at": "document_end"
     },
     {
       "matches": [
@@ -49,21 +49,11 @@
         "*://*.chess.com/*"
       ],
       "js": [
-        "src/content/page-user.js"
+        "src/page-user.js"
       ],
       "run_at": "document_end",
       "world": "MAIN"
     }
   ],
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "src/content/bootstrap.js"
-      ],
-      "matches": [
-        "*://chess.com/*",
-        "*://*.chess.com/*"
-      ]
-    }
-  ]
+  "minimum_chrome_version": "123"
 }

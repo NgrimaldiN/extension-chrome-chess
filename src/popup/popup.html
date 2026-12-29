@@ -2,59 +2,32 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>No Tilt Chess</title>
-    <link rel="stylesheet" href="../shared/ui-theme.css" />
-    <link rel="stylesheet" href="./popup.css" />
+    <link rel="stylesheet" href="../theme.css" />
+    <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <header class="popup-header">
-      <div class="brand">
-        <img class="brand-mark" src="../../assets/icons/icon-48.png" width="20" height="20" alt="" />
-        <span class="brand-name">No Tilt Chess</span>
-      </div>
-      <p class="badge" id="status-chip">Monitoring</p>
+    <header>
+      <img src="../../assets/icons/icon-48.png" width="24" height="24" alt="" />
+      <h1>No Tilt Chess</h1>
+      <span id="account"></span>
     </header>
 
     <main>
-      <section class="popup-section" aria-label="Current status">
-        <p class="eyebrow" id="hero-accent">Daily defeat limit</p>
-        <h1 class="status-title" id="status-title">Ready for the next game</h1>
-        <p class="status-copy" id="status-copy">
-          Once you reach today's defeat limit, No Tilt Chess locks the site until tomorrow.
-        </p>
-
-        <dl class="details status-details">
-          <div class="details-row">
-            <dt>Today</dt>
-            <dd id="status-value">Watching for losses</dd>
-          </div>
-          <div class="details-row details-row--unlock">
-            <dt>Unlocks</dt>
-            <dd id="unlock-value">Not locked</dd>
-          </div>
-          <div class="details-row">
-            <dt>Account</dt>
-            <dd id="account-value">Open Chess.com while signed in</dd>
-          </div>
-          <div class="details-row" id="cold-turkey-row" hidden>
-            <dt>Cold Turkey</dt>
-            <dd id="cold-turkey-value">Checking…</dd>
-          </div>
-        </dl>
+      <section>
+        <p class="row"><span id="status"></span> <strong id="count"></strong></p>
+        <div id="pips" aria-hidden="true"></div>
       </section>
 
-      <section class="popup-section" aria-label="Settings">
-        <div class="field">
-          <label class="field-label" for="daily-defeat-limit">Daily defeat limit</label>
-          <div class="select">
-            <select id="daily-defeat-limit" name="daily-defeat-limit" aria-describedby="limit-note"></select>
-          </div>
-        </div>
-        <p class="field-note" id="limit-note">Changes apply from tomorrow.</p>
-      </section>
+      <label for="limit">Daily limit</label>
+      <div class="select">
+        <select class="button" id="limit" aria-describedby="note"></select>
+      </div>
+      <p id="note"></p>
+
+      <p class="row" id="cold-turkey" hidden><span>Cold Turkey</span> <span></span></p>
     </main>
 
-    <script type="module" src="./popup.js"></script>
+    <script type="module" src="popup.js"></script>
   </body>
 </html>

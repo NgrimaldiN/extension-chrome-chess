@@ -1,67 +1,31 @@
-# No Tilt Chess Privacy Policy
+# Privacy policy
 
-Last updated: March 22, 2026
+Last updated: December 29, 2026
 
-## Overview
+No Tilt Chess has no server, no account, no analytics and no ads. I never receive any data from it.
 
-No Tilt Chess is a Chrome extension that helps users enforce a daily defeat limit on Chess.com. Once the configured limit is reached, the extension blocks Chess.com until the next local day.
+## What it reads
 
-## Data the extension accesses
+Only on `chess.com` and its subdomains:
 
-No Tilt Chess only operates on `chess.com` and its subdomains.
+- the username you are signed in with, to know which side of a game is yours
+- your game results, requested from `www.chess.com` and `api.chess.com`
+- whether the game-over window is open, to know a game has just ended
+- the address of the tab, to lock it and to bring you back to the same page afterwards
 
-To provide its core functionality, the extension may access:
+## What it keeps
 
-- visible text from the active Chess.com page in the current tab, in order to detect post-game defeat signals
-- the current Chess.com tab URL, in order to redirect the tab to the local cooldown page and optionally return the user to the original Chess.com page after the cooldown expires
-- locally stored extension settings and state, including:
-  - the configured daily defeat limit
-  - the number of defeats counted for the current local day
-  - the current cooldown lock state and unlock date
+In your browser, with Chrome's extension storage:
 
-## How data is used
+- your limit and the Chess.com usernames seen signed in (five at most), until you remove the extension
+- the ids of the games lost today and the lock, replaced the next day
 
-The extension uses this information only to:
+The only requests it makes go to Chess.com, to read your games. Nothing is sold or shared.
 
-- detect likely defeat result screens on Chess.com
-- count defeats toward the user's configured daily limit
-- block Chess.com after the limit is reached
-- display the current status, countdown, and unlock date in the popup and blocked page
-- automatically restore access on the next local day
+## Cold Turkey
 
-## What the extension does not do
+The version installed from source can ask Cold Turkey Blocker, on the same computer, to lock Chess.com. It sends the time the lock ends and nothing else. The Chrome Web Store version can't do this.
 
-No Tilt Chess does not:
+## Questions
 
-- collect data from sites other than `chess.com`
-- require an account
-- send user data to the developer or any remote server
-- use analytics, advertising, or tracking SDKs
-- sell or transfer user data to third parties
-- use user data for advertising, profiling, creditworthiness, or lending
-
-## Storage and retention
-
-All extension data is stored locally in the browser using Chrome extension storage.
-
-The extension stores:
-
-- the daily defeat limit until the user changes it or removes the extension
-- the current-day defeat counter until the local day changes
-- the cooldown lock state until the next local day begins
-
-No Tilt Chess does not maintain a remote database of user activity or page content.
-
-## User control
-
-Users can stop data access by:
-
-- disabling or uninstalling the extension
-- clearing the extension's stored data through Chrome's extension tools
-- avoiding Chess.com pages while the extension is installed
-
-## Contact
-
-Project page:
-
-- https://github.com/NgrimaldiN/extension-chrome-chess
+[Open an issue on GitHub](https://github.com/NgrimaldiN/extension-chrome-chess/issues).

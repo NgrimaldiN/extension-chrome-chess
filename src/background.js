@@ -1,0 +1,212 @@
+import { dayAfter, dayOf, startOf } from "./day.js";
+import {
+  archiveUrls,
+  defeatsOn,
+  gameApiUrl,
+  isChessUrl,
+  parseGameUrl,
+  readArchivedGame,
+  readGame,
+} from "./games.js";
+import { changeLimit, resolveLimit } from "./limit.js";
+
+const CHESS_TABS = ["*://chess.com/*", "*://*.chess.com/*"];
+const ARCHIVE_INTERVAL_MS = 15_000;
+const MAX_ACCOUNTS = 5;
+const COLD_TURKEY_HOST = "com.notiltchess.coldturkey";
+
+// Only the unpacked install has this permission, see scripts/package.mjs.
+const hasColdTurkey = chrome.runtime.getManifest().permissions.includes("nativeMessaging");
+
+async function getState() {
+  const { dailyLock, dailyProgress, settings, chessUsernames } = await chrome.storage.local.get();
+  const today = dayOf(new Date());
+  const tomorrow = dayAfter(today);
+  const defeatIds = (dailyProgress?.dateKey === today && dailyProgress.lossGameIds) || [];
+
+  return {
+    today,
+    tomorrow,
+    settings,
+    defeatIds,
+    defeats: defeatIds.length,
+    usernames: chessUsernames ?? [],
+    locked: dailyLock?.lockedOnDate === today,
+    unlocksAt: startOf(tomorrow).getTime(),
+    ...resolveLimit(settings, today),
+  };
+}
+
+// Counting
+
+async function fetchJson(url) {
+  const response = await fetch(url, { cache: "no-store", credentials: "omit" });
+  if (!response.ok) {
+    throw new Error(`${response.status} for ${url}`);
+  }
+  return response.json();
+}
+
+async function fetchArchive(usernames, force) {
+  const now = new Date();
+  const { archiveReadAt = 0 } = await chrome.storage.session.get("archiveReadAt");
+  if (!force && now - archiveReadAt < ARCHIVE_INTERVAL_MS) {
+    return [];
+  }
+
+  const urls = usernames.flatMap((username) => archiveUrls(username, now));
+  const months = await Promise.allSettled(urls.map(fetchJson));
+  await chrome.storage.session.set({ archiveReadAt: now.getTime() });
+
+  return months.flatMap(({ value, reason }) => {
+    if (reason) {
+      console.warn("Archive not read:", reason);
+    }
+    return (value?.games ?? []).map((game) => readArchivedGame(game, usernames));
+  });
+}
+
+// The game that just ended is read directly, for an instant answer. The archive
+// catches the rest: abandoned games, games played on another device.
+async function countDefeats(finishedGameUrl) {
+  const { today, defeatIds, limit, locked, usernames } = await getState();
+  if (locked || usernames.length === 0) {
+    return;
+  }
+
+  const finished = parseGameUrl(finishedGameUrl);
+  const games = await fetchArchive(usernames, Boolean(finishedGameUrl));
+  if (finished) {
+    try {
+      games.push(readGame(await fetchJson(gameApiUrl(finished)), usernames));
+    } catch (error) {
+      console.warn("Game not read:", error);
+    }
+  }
+
+  // Keyed by game id: the same defeat seen twice still counts once.
+  const ids = [...new Set([...defeatIds, ...defeatsOn(today, games)])];
+  if (ids.length > defeatIds.length) {
+    await chrome.storage.local.set({ dailyProgress: { dateKey: today, lossGameIds: ids } });
+  }
+
+  if (ids.length >= limit) {
+    await chrome.storage.local.set({ dailyLock: { lockedOnDate: today } });
+    void lockColdTurkey();
+  }
+}
+
+// One count at a time, so two tabs can't overwrite each other's result.
+let counting = Promise.resolve();
+
+function queueCount(finishedGameUrl) {
+  counting = counting.then(() => countDefeats(finishedGameUrl)).catch(console.error);
+  return counting;
+}
+
+async function rememberAccount(username) {
+  const { usernames } = await getState();
+  if (!usernames.some((known) => known.toLowerCase() === username.toLowerCase())) {
+    await chrome.storage.local.set({
+      chessUsernames: [username, ...usernames].slice(0, MAX_ACCOUNTS),
+    });
+  }
+}
+
+// Locking
+
+async function redirectIfLocked(tabId, url) {
+  if (isChessUrl(url) && (await getState()).locked) {
+    const from = encodeURIComponent(url);
+    await chrome.tabs.update(tabId, { url: chrome.runtime.getURL(`src/lock/lock.html?from=${from}`) });
+  }
+}
+
+async function redirectAllTabs(exceptTabId) {
+  for (const tab of await chrome.tabs.query({ url: CHESS_TABS })) {
+    if (tab.id !== exceptTabId) {
+      await redirectIfLocked(tab.id, tab.url);
+    }
+  }
+}
+
+function askColdTurkey(message) {
+  return chrome.runtime
+    .sendNativeMessage(COLD_TURKEY_HOST, message)
+    .catch((error) => ({ ok: false, error: error.message }));
+}
+
+// Mirrors the lock into Cold Turkey, so that disabling the extension doesn't
+// lift it. Called every minute until Cold Turkey confirms.
+async function lockColdTurkey() {
+  const { locked, today, unlocksAt } = await getState();
+  const { coldTurkeyLock } = await chrome.storage.local.get("coldTurkeyLock");
+  const done = coldTurkeyLock?.ok && coldTurkeyLock.lockedOnDate === today;
+
+  if (hasColdTurkey && locked && !done) {
+    const { ok, error } = await askColdTurkey({ type: "lock", until: unlocksAt });
+    await chrome.storage.local.set({ coldTurkeyLock: { lockedOnDate: today, ok, error } });
+  }
+}
+
+// Events
+
+const handlers = {
+  async getState() {
+    return { ...(await getState()), hasColdTurkey };
+  },
+
+  async setLimit({ value }) {
+    const settings = changeLimit({ ...(await getState()), value });
+    if (settings) {
+      await chrome.storage.local.set({ settings });
+    }
+    return handlers.getState();
+  },
+
+  async getColdTurkey() {
+    return (await askColdTurkey({ type: "status" })).ok;
+  },
+
+  async pageChanged({ url, gameOver, username }, tab) {
+    if (username) {
+      await rememberAccount(username);
+    }
+    await queueCount(gameOver ? url : null);
+    await redirectAllTabs(tab.id);
+    return getState();
+  },
+
+  redirect({ url }, tab) {
+    return redirectIfLocked(tab.id, url);
+  },
+};
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  handlers[message.type](message, sender.tab).then(sendResponse, (error) => {
+    console.error(error);
+    sendResponse(null);
+  });
+  return true;
+});
+
+chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
+  if (change.url || change.status === "loading") {
+    void redirectIfLocked(tabId, tab.url);
+  }
+});
+
+chrome.alarms.onAlarm.addListener(async () => {
+  await lockColdTurkey();
+  if ((await chrome.tabs.query({ url: CHESS_TABS })).length > 0) {
+    await queueCount();
+    await redirectAllTabs();
+  }
+});
+
+// Creating it again would restart the minute each time the worker wakes up.
+chrome.alarms.get("count").then((alarm) => {
+  if (!alarm) {
+    void chrome.alarms.create("count", { periodInMinutes: 1 });
+  }
+});

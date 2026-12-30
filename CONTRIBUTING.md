@@ -1,0 +1,30 @@
+# Working on No Tilt Chess
+
+## Run it from source
+
+There is no build step. Clone the repo, open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and pick the folder. Then open Chess.com signed in, so the extension learns your username.
+
+```bash
+npm run check     # syntax and tests
+npm run package   # zip for the Chrome Web Store, in dist/
+```
+
+## How it works
+
+`src/content.js` watches the page for the game-over window and tells `src/background.js`, which asks Chess.com who won. Once a minute, the background script also reads your public game archive, to catch abandoned games and games played elsewhere. Each game is counted once, by its id.
+
+The day runs from 7:00 to 7:00: a game lost at 1 a.m. counts for the evening before. At the limit, every Chess.com tab is sent to `src/lock/lock.html`.
+
+## Cold Turkey
+
+If you have [Cold Turkey Blocker](https://getcoldturkey.com) Pro on a Mac, the extension can start a locked block there too, so that switching the extension off changes nothing. This only works from source:
+
+```bash
+native-host/install.sh
+```
+
+It creates a block named `Chess` in Cold Turkey and lets the extension start it. The code is in `native-host/`.
+
+## Credits
+
+The heading font is [Montserrat](https://github.com/JulietaUla/Montserrat), under the [SIL Open Font License](assets/fonts/OFL.txt).

@@ -1,47 +1,23 @@
 # No Tilt Chess
 
-A Chrome extension for Chess.com players who tilt. You pick how many defeats you allow yourself per day. Once you reach it, Chess.com is locked until 7:00 the next morning.
+You lose a game, you want it back, and an hour later you've lost five more.
 
-![The lock screen, with the popup open](assets/screenshot-lock.png)
+This Chrome extension stops you before that. You choose how many games you're allowed to lose in a day. When you get there, Chess.com is locked until 7 the next morning.
 
-**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/eefaeffhlgjoooofebfoclcnochlpenc)**
+![Chess.com locked after 3 defeats](assets/screenshot-lock.png)
+
+**[Add it to Chrome](https://chromewebstore.google.com/detail/eefaeffhlgjoooofebfoclcnochlpenc)** (it's free)
+
+Then open Chess.com, click the extension's icon and choose your limit. Until you do, it locks after your first defeat.
 
 ## Good to know
 
-- Results come from Chess.com's own game data, so games lost on your phone count too.
-- You can change the limit whenever you like, but it applies the next day.
-- The day runs from 7:00 to 7:00. A game lost at 1 a.m. counts for the evening before.
-- It locks Chess.com in Chrome, not in the phone app.
-- You can still switch the extension off in Chrome's settings. On a Mac, [Cold Turkey](#cold-turkey) can prevent that.
-- Nothing leaves your browser except the requests to Chess.com. [Privacy policy](PRIVACY_POLICY.md).
+- Games you lose on your phone count too, but the phone app itself doesn't get locked.
+- You can change your limit at any time. The new one starts the next day, so you can't cheat in the heat of the moment.
+- It only talks to Chess.com. Your data isn't sent anywhere else ([privacy policy](PRIVACY_POLICY.md)).
 
-## Run it from source
+Something doesn't work? [Tell me here](https://github.com/NgrimaldiN/extension-chrome-chess/issues).
 
-There is no build step. Clone the repo, open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and pick the folder. Then open Chess.com signed in, so the extension learns your username.
+If you appreciate my work, a star would mean a lot to me!
 
-```bash
-npm run check     # syntax and tests
-npm run package   # zip for the Chrome Web Store, in dist/
-```
-
-## How it works
-
-`src/content.js` watches the page for the game-over window and tells `src/background.js`, which asks Chess.com who won. Once a minute, the background script also reads your public game archive, to catch abandoned games and games played elsewhere. Each game is counted once, by its id.
-
-At the limit, every Chess.com tab is sent to `src/lock/lock.html`.
-
-## Cold Turkey
-
-If you have [Cold Turkey Blocker](https://getcoldturkey.com) Pro on a Mac, the extension can start a locked block there too, so that switching the extension off changes nothing. This only works from source:
-
-```bash
-native-host/install.sh
-```
-
-It creates a block named `Chess` in Cold Turkey and lets the extension start it. The code is in `native-host/`.
-
-## Credits
-
-The heading font is [Montserrat](https://github.com/JulietaUla/Montserrat), under the [SIL Open Font License](assets/fonts/OFL.txt).
-
-Not affiliated with Chess.com.
+<sub>Not affiliated with Chess.com. To run or change the code, see [CONTRIBUTING.md](CONTRIBUTING.md).</sub>

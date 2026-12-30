@@ -1,7 +1,17 @@
+/* Chess.com's own colours, so it follows the player's theme. The values after
+   the commas are the dark theme's, if those ever change. */
+
 :host {
   all: initial;
   position: fixed;
   z-index: 2147483647;
+
+  --panel: var(--color-bg-opaque, #262421);
+  --soft: var(--color-bg-subtle, rgb(255 255 255 / 10%));
+  --strong: var(--color-text-boldest, #fff);
+  --text: var(--color-text-default, rgb(255 255 255 / 72%));
+  --green: #81b64c;
+  --title: "Chess Sans", ui-rounded, system-ui, sans-serif;
 }
 
 :host(:popover-open) {
@@ -18,157 +28,301 @@
 * {
   box-sizing: border-box;
   margin: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
 [hidden] {
   display: none !important;
 }
 
-.cover {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background: rgb(0 0 0 / 60%);
-  color: rgb(255 255 255 / 72%);
-  font: 15px/21px system-ui, sans-serif;
+button {
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.cover.solid {
-  background: #302e2b;
-}
-
-main {
-  width: min(400px, 100%);
-  padding: 24px 16px 16px;
-  border-radius: 10px;
-  background: #262421;
-  box-shadow: 0 4px 16px rgb(0 0 0 / 30%);
-  text-align: center;
-}
-
-main svg {
-  width: 80px;
-  height: 80px;
+button:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
 }
 
 h1,
-h2,
-.button {
-  font-family: "Chess Sans", system-ui, sans-serif;
+h2 {
+  color: var(--strong);
+  font-family: var(--title);
   font-weight: 800;
-}
-
-h1 {
-  margin: 12px 0 8px;
-  color: #fff;
-  font-size: 28px;
   line-height: 1.1;
 }
 
-#reason,
-#return {
-  font-weight: 700;
+/* Lock screen: the whole phone, nothing to tap. Dark in both themes, like the
+   page behind Chess.com. */
+
+.lock {
+  --strong: #fff;
+  --text: rgb(255 255 255 / 72%);
+
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: calc(24px + env(safe-area-inset-top)) 24px calc(56px + env(safe-area-inset-bottom));
+  background: #302e2b;
+  color: var(--text);
+  font: 600 17px/24px system-ui, sans-serif;
+  text-align: center;
+  overscroll-behavior: contain;
+  touch-action: none;
+}
+
+.lock svg {
+  width: 128px;
+  height: 128px;
+}
+
+.lock h1 {
+  margin: 20px 0 12px;
+  font-size: min(34px, 7.8vw);
   text-wrap: balance;
 }
 
-#clock {
-  margin-top: 24px;
-  padding: 12px;
-  border-radius: 5px;
-  background: rgb(0 0 0 / 20%);
-  color: #fff;
-  font-size: 48px;
-  font-weight: 700;
+.lock p {
+  text-wrap: balance;
+}
+
+.lock #clock {
+  margin-top: 36px;
+  color: var(--strong);
+  font: 700 64px/1 system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
-  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
-.settings {
-  text-align: left;
+/* Settings: a sheet at the bottom, within reach of the thumb. */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 60%);
+  animation: fade 200ms ease-out;
 }
 
-h2 {
-  margin-bottom: 20px;
-  color: #fff;
-  font-size: 20px;
-  text-align: center;
+.sheet {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  width: min(480px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 24px 16px calc(20px + env(safe-area-inset-bottom));
+  border-radius: 20px 20px 0 0;
+  background: var(--panel);
+  box-shadow: 0 -4px 24px rgb(0 0 0 / 35%);
+  color: var(--text);
+  font: 15px/21px system-ui, sans-serif;
+  transform: translateX(-50%);
+  animation: rise 280ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  overscroll-behavior: contain;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.head svg {
+  width: 36px;
+  height: 36px;
+}
+
+.head h2 {
+  flex: 1;
+  font-size: 22px;
+}
+
+#close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -6px;
+  border-radius: 50%;
+  background: none;
+}
+
+#close svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2.5;
+  stroke-linecap: round;
 }
 
 .row {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
-}
-
-.row,
-label {
-  color: #fff;
-  font-weight: 700;
+  margin-top: 20px;
+  color: var(--strong);
+  font-size: 17px;
+  font-weight: 600;
 }
 
 #pips {
   display: flex;
   gap: 4px;
-  margin: 8px 0 20px;
+  margin-top: 10px;
 }
 
 #pips i {
   flex: 1;
   height: 8px;
-  border-radius: 3px;
-  background: rgb(255 255 255 / 10%);
+  border-radius: 4px;
+  background: var(--soft);
 }
 
 #pips .lost {
   background: #e02828;
 }
 
-.button {
-  display: block;
-  width: 100%;
-  height: 48px;
-  margin-top: 8px;
-  border: 0;
-  border-radius: 10px;
-  background: linear-gradient(rgb(255 255 255 / 10%), rgb(255 255 255 / 5%));
-  color: rgb(255 255 255 / 85%);
-  font-size: 17px;
-  text-align: center;
-  text-align-last: center;
-  appearance: none;
+#limits {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-top: 12px;
 }
 
-.button.primary {
-  background: linear-gradient(#81b64c, #5d9948);
-  color: #fff;
+#limits button {
+  height: 56px;
+  border-radius: 10px;
+  background: var(--soft);
+  box-shadow:
+    inset 0 1px rgb(255 255 255 / 8%),
+    0 1px 2px rgb(0 0 0 / 14%);
+  color: var(--strong);
+  font: 800 20px var(--title);
+}
+
+#limits button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 3px var(--green);
+}
+
+#limits button:disabled {
+  opacity: 0.3;
 }
 
 #note {
   min-height: 21px;
-  margin: 8px 0 12px;
-  font-size: 13px;
+  margin: 14px 0;
   text-align: center;
 }
 
+#save {
+  width: 100%;
+  height: 56px;
+  border-radius: 10px;
+  background: linear-gradient(var(--green), #5d9948);
+  box-shadow:
+    inset 0 1px rgb(178 224 104 / 40%),
+    inset 0 -1px #45753c,
+    0 2px 4px rgb(0 0 0 / 14%);
+  color: #fff;
+  font: 800 20px var(--title);
+  text-shadow: 0 1px rgb(0 0 0 / 20%);
+}
+
+#save:active,
+#limits button:active {
+  filter: brightness(0.9);
+}
+
+#save:disabled {
+  background: var(--soft);
+  box-shadow: none;
+  color: var(--text);
+  text-shadow: none;
+}
+
+/* Counter, on every page but the games. */
+
 .badge {
   position: fixed;
-  right: 12px;
-  bottom: calc(84px + env(safe-area-inset-bottom));
+  right: calc(14px + env(safe-area-inset-right));
+  bottom: calc(20px + env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 44px;
-  padding: 0 14px 0 10px;
-  border: 0;
-  border-radius: 22px;
-  background: #262421;
-  box-shadow: 0 2px 10px rgb(0 0 0 / 45%);
-  color: #fff;
-  font: 700 15px system-ui, sans-serif;
+  height: 48px;
+  padding: 0 16px 0 10px;
+  border-radius: 24px;
+  background: var(--panel);
+  box-shadow:
+    inset 0 0 0 1px var(--soft),
+    0 4px 14px rgb(0 0 0 / 40%);
+  color: var(--strong);
+  font: 700 16px system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
 .badge svg {
-  width: 24px;
-  height: 24px;
+  width: 30px;
+  height: 30px;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translate(-50%, 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .sheet {
+    animation: none;
+  }
+}
+
+/* Phone on its side. */
+@media (max-height: 480px) {
+  .lock {
+    padding-block: 12px;
+  }
+
+  .lock svg {
+    width: 64px;
+    height: 64px;
+  }
+
+  .lock h1 {
+    margin: 8px 0;
+    font-size: 26px;
+  }
+
+  .lock #clock {
+    margin-top: 14px;
+    font-size: 44px;
+  }
+
+  #limits {
+    grid-template-columns: repeat(10, 1fr);
+  }
+
+  #limits button {
+    height: 44px;
+  }
 }

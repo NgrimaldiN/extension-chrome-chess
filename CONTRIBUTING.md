@@ -28,3 +28,5 @@ It creates a block named `Chess` in Cold Turkey and lets the extension start it.
 ## Credits
 
 The heading font is [Montserrat](https://github.com/JulietaUla/Montserrat), under the [SIL Open Font License](assets/fonts/OFL.txt).
+
+The [MIT License](LICENSE) covers the code, not the font or the icon.

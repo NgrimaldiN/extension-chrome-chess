@@ -20,14 +20,16 @@ export function isChessUrl(url) {
   return /^https?:$/.test(protocol) && /(^|\.)chess\.com$/.test(hostname);
 }
 
-// "/game/live/123", "/game/daily/123" or "/game/123" -> { kind, id }
+// "/game/live/123", "/live/game/123" or "/game/123" -> { kind, id }
 export function parseGameUrl(url) {
   if (!isChessUrl(url)) {
     return null;
   }
 
-  const match = new URL(url).pathname.match(/^\/game\/(?:(live|daily)\/)?(\d+)(?:\/|$)/);
-  return match && { kind: match[1] ?? "live", id: match[2] };
+  const match = new URL(url).pathname.match(
+    /^\/(?:game\/(?:(live|daily)\/)?|(live|daily)\/game\/)(\d+)(?:\/|$)/,
+  );
+  return match && { kind: match[1] ?? match[2] ?? "live", id: match[3] };
 }
 
 export function gameApiUrl({ kind, id }) {

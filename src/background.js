@@ -13,6 +13,9 @@ import { changeLimit, resolveLimit } from "./limit.js";
 const CHESS_TABS = ["*://chess.com/*", "*://*.chess.com/*"];
 const ARCHIVE_INTERVAL_MS = 15_000;
 const FETCH_TIMEOUT_MS = 8_000;
+const FINISH_TRIES = 5;
+const WATCH_MS = 24 * 60 * 60 * 1000;
+const MAX_WATCHED = 20;
 const MAX_ACCOUNTS = 5;
 const COLD_TURKEY_HOST = "com.notiltchess.coldturkey";
 
@@ -69,36 +72,67 @@ async function fetchArchive(usernames, force) {
 }
 
 // The game-over window can open just before Chess.com marks the game as over.
-async function fetchFinishedGame(url) {
-  const ref = parseGameUrl(url);
-  if (!ref) {
-    return null;
-  }
-
+async function fetchGame(ref, justEnded) {
   for (let tries = 1; ; tries += 1) {
     const data = await fetchJson(gameApiUrl(ref));
-    if (data.game?.isFinished || tries === 3) {
+    if (data.game?.isFinished || !justEnded || tries === FINISH_TRIES) {
       return data;
     }
     await new Promise((resolve) => setTimeout(resolve, 1000));
   }
 }
 
-// The game that just ended is read directly, for an instant answer. The archive
-// catches the rest: abandoned games, games played on another device.
+// Every live game opened in a tab is followed until it ends, even if the player
+// leaves the page first: the archive can take many minutes to show it.
+async function readWatchedGames(usernames, finishedGameUrl) {
+  const { watchedGames = {} } = await chrome.storage.local.get("watchedGames");
+  const now = Date.now();
+  const watched = new Map(
+    Object.entries(watchedGames).filter(([, { since }]) => now - since < WATCH_MS),
+  );
+
+  const finished = parseGameUrl(finishedGameUrl);
+  const tabs = await chrome.tabs.query({ url: CHESS_TABS });
+  for (const ref of [...tabs.map((tab) => parseGameUrl(tab.url)), finished]) {
+    if (ref && !watched.has(ref.id)) {
+      watched.set(ref.id, { kind: ref.kind, since: now, over: false });
+    }
+  }
+
+  const running = [...watched].filter(([, game]) => !game.over);
+  const games = await Promise.all(
+    running.map(async ([id, game]) => {
+      try {
+        const data = await fetchGame({ kind: game.kind, id }, id === finished?.id);
+        game.over = Boolean(data.game?.isFinished);
+        return readGame(data, usernames);
+      } catch (error) {
+        console.warn("Game not read:", error);
+        return null;
+      }
+    }),
+  );
+
+  await chrome.storage.local.set({
+    watchedGames: Object.fromEntries([...watched].slice(-MAX_WATCHED)),
+  });
+  return games;
+}
+
+// Games opened in this browser are read directly, for an instant answer. The
+// archive catches the rest: games played on another device.
 async function countDefeats(finishedGameUrl) {
   const { today, defeatIds, locked, usernames } = await getState();
   if (locked || usernames.length === 0) {
     return;
   }
 
-  const [games, finished] = await Promise.all([
-    fetchArchive(usernames, Boolean(finishedGameUrl)),
-    fetchFinishedGame(finishedGameUrl).catch((error) => console.warn("Game not read:", error)),
-  ]);
-  if (finished) {
-    games.push(readGame(finished, usernames));
-  }
+  const games = (
+    await Promise.all([
+      fetchArchive(usernames, Boolean(finishedGameUrl)),
+      readWatchedGames(usernames, finishedGameUrl),
+    ])
+  ).flat();
 
   // Keyed by game id: the same defeat seen twice still counts once.
   const ids = [...new Set([...defeatIds, ...defeatsOn(today, games)])];

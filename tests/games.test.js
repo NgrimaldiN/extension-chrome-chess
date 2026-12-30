@@ -48,6 +48,8 @@ test("parseGameUrl reads live and daily games", () => {
     id: "123",
   });
   assert.deepEqual(parseGameUrl("https://www.chess.com/game/987"), { kind: "live", id: "987" });
+  assert.deepEqual(parseGameUrl("https://www.chess.com/live/game/987"), { kind: "live", id: "987" });
+  assert.deepEqual(parseGameUrl("https://www.chess.com/daily/game/5"), { kind: "daily", id: "5" });
   assert.equal(parseGameUrl("https://www.chess.com/play/online"), null);
   assert.equal(parseGameUrl("https://www.chess.com/analysis/game/live/1"), null);
   assert.equal(parseGameUrl("not a url"), null);

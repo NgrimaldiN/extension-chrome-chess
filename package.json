@@ -3,7 +3,7 @@
   "version": "1.1.2",
   "private": true,
   "type": "module",
-  "description": "Locks Chess.com until morning once you reach your daily defeat limit.",
+  "description": "Locks Chess.com until morning once you reach your daily loss limit.",
   "license": "MIT",
   "scripts": {
     "check": "find src scripts safari -name '*.*js' | xargs -n1 node --check && node --test",

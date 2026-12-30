@@ -11,6 +11,8 @@ import {
   readGame,
 } from "../src/games.js";
 
+process.env.TZ = "Europe/Paris";
+
 // Shapes copied from real Chess.com answers, trimmed.
 const endTime = 1792156745; // 2026-10-16 15:19:05 in Paris
 const archived = (white, black) => ({

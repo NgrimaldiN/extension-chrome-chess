@@ -3,6 +3,8 @@ import test from "node:test";
 
 import { countdown, dayAfter, dayOf, startOf } from "../src/day.js";
 
+process.env.TZ = "Europe/Paris";
+
 test("a day runs from 07:00 to 07:00", () => {
   assert.equal(dayOf(new Date(2026, 2, 20, 6, 59, 59)), "2026-03-19");
   assert.equal(dayOf(new Date(2026, 2, 20, 7, 0, 0)), "2026-03-20");

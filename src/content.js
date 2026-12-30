@@ -3,7 +3,7 @@
 
 const GAME_OVER =
   ".game-over-modal-shell-container, .game-over-modal-content, .player-game-over-component";
-const CHECK_DELAY_MS = 1000;
+const CHECK_DELAY_MS = 100;
 const NOTICE_MS = 2200;
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -92,6 +92,12 @@ async function showNotice({ defeats, unlocksAt }) {
 let lastReport;
 
 async function report() {
+  // The extension was updated or removed: this copy of the script is orphaned.
+  if (!chrome.runtime?.id) {
+    observer.disconnect();
+    return;
+  }
+
   const page = {
     url: location.href,
     gameOver: Boolean(document.querySelector(GAME_OVER)),
@@ -118,7 +124,10 @@ let timer;
 function scheduleReport() {
   timer ??= setTimeout(() => {
     timer = undefined;
-    report().catch(console.error);
+    report().catch((error) => {
+      lastReport = undefined;
+      console.error(error);
+    });
   }, CHECK_DELAY_MS);
 }
 

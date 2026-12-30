@@ -12,6 +12,7 @@ import { changeLimit, resolveLimit } from "./limit.js";
 
 const CHESS_TABS = ["*://chess.com/*", "*://*.chess.com/*"];
 const ARCHIVE_INTERVAL_MS = 15_000;
+const FETCH_TIMEOUT_MS = 8_000;
 const MAX_ACCOUNTS = 5;
 const COLD_TURKEY_HOST = "com.notiltchess.coldturkey";
 
@@ -40,7 +41,8 @@ async function getState() {
 // Counting
 
 async function fetchJson(url) {
-  const response = await fetch(url, { cache: "no-store", credentials: "omit" });
+  const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
+  const response = await fetch(url, { cache: "no-store", credentials: "omit", signal });
   if (!response.ok) {
     throw new Error(`${response.status} for ${url}`);
   }
@@ -66,22 +68,36 @@ async function fetchArchive(usernames, force) {
   });
 }
 
+// The game-over window can open just before Chess.com marks the game as over.
+async function fetchFinishedGame(url) {
+  const ref = parseGameUrl(url);
+  if (!ref) {
+    return null;
+  }
+
+  for (let tries = 1; ; tries += 1) {
+    const data = await fetchJson(gameApiUrl(ref));
+    if (data.game?.isFinished || tries === 3) {
+      return data;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+}
+
 // The game that just ended is read directly, for an instant answer. The archive
 // catches the rest: abandoned games, games played on another device.
 async function countDefeats(finishedGameUrl) {
-  const { today, defeatIds, limit, locked, usernames } = await getState();
+  const { today, defeatIds, locked, usernames } = await getState();
   if (locked || usernames.length === 0) {
     return;
   }
 
-  const finished = parseGameUrl(finishedGameUrl);
-  const games = await fetchArchive(usernames, Boolean(finishedGameUrl));
+  const [games, finished] = await Promise.all([
+    fetchArchive(usernames, Boolean(finishedGameUrl)),
+    fetchFinishedGame(finishedGameUrl).catch((error) => console.warn("Game not read:", error)),
+  ]);
   if (finished) {
-    try {
-      games.push(readGame(await fetchJson(gameApiUrl(finished)), usernames));
-    } catch (error) {
-      console.warn("Game not read:", error);
-    }
+    games.push(readGame(finished, usernames));
   }
 
   // Keyed by game id: the same defeat seen twice still counts once.
@@ -90,7 +106,8 @@ async function countDefeats(finishedGameUrl) {
     await chrome.storage.local.set({ dailyProgress: { dateKey: today, lossGameIds: ids } });
   }
 
-  if (ids.length >= limit) {
+  // Read again: the player may have picked a limit in the meantime.
+  if (ids.length >= (await getState()).limit) {
     await chrome.storage.local.set({ dailyLock: { lockedOnDate: today } });
     void lockColdTurkey();
   }

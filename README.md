@@ -4,7 +4,7 @@ Stop yourself before tilting into a losing streak. Set a limit on the number of 
 
 Once you reach it, Chess.com is locked until 7:00 the next morning.
 
-![Chess.com locked after 3 defeats](assets/screenshot-lock.png)
+![Chess.com locked after 3 losses](assets/screenshot-lock.png)
 
 **[Add it to Chrome](https://chromewebstore.google.com/detail/eefaeffhlgjoooofebfoclcnochlpenc)**
 

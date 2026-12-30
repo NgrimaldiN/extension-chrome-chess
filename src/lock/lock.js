@@ -6,12 +6,10 @@ const $ = (id) => document.getElementById(id);
 const from = new URLSearchParams(location.search).get("from");
 const chessUrl = isChessUrl(from) ? from : "https://www.chess.com/";
 
-function renderLocked({ defeats, unlocksAt }) {
-  $("title").textContent = "No more chess today";
+function render({ defeats, unlocksAt }) {
   $("reason").textContent = `You lost ${defeats === 1 ? "1 game" : `${defeats} games`}.`;
   $("return").textContent = `Back on ${formatReturn(unlocksAt)}.`;
-  $("action").textContent = "Close tab";
-  $("action").onclick = async () => chrome.tabs.remove((await chrome.tabs.getCurrent()).id);
+  $("close").onclick = async () => chrome.tabs.remove((await chrome.tabs.getCurrent()).id);
 
   const tick = () => {
     $("clock").textContent = countdown(unlocksAt);
@@ -20,22 +18,13 @@ function renderLocked({ defeats, unlocksAt }) {
     }
   };
   tick();
+  document.querySelector("main").hidden = false;
   setInterval(tick, 1000);
-}
-
-function renderUnlocked() {
-  $("title").textContent = "You can play again";
-  $("reason").textContent = "Your losses are back to 0.";
-  $("return").hidden = true;
-  $("clock").hidden = true;
-  $("action").textContent = "Play";
-  $("action").classList.add("primary");
-  $("action").onclick = () => location.replace(chessUrl);
 }
 
 const state = await chrome.runtime.sendMessage({ type: "getState" });
 if (state.locked) {
-  renderLocked(state);
+  render(state);
 } else {
-  renderUnlocked();
+  location.replace(chessUrl);
 }

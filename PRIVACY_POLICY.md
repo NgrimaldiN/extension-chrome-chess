@@ -21,6 +21,8 @@ In your browser, with Chrome's extension storage:
 - the ids of the games lost today and the lock, replaced the next day
 - the ids of your recent defeats and of the games opened in this browser (sixty at most), each for 24 hours, to read each one until its result is known
 
+The iPhone version keeps the same things in Safari, on your phone.
+
 The only requests it makes go to Chess.com, to read your games. Nothing is sold or shared.
 
 ## Cold Turkey

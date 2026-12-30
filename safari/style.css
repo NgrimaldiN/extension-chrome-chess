@@ -1,0 +1,174 @@
+:host {
+  all: initial;
+  position: fixed;
+  z-index: 2147483647;
+}
+
+:host(:popover-open) {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  padding: 0;
+  background: none;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.cover {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 60%);
+  color: rgb(255 255 255 / 72%);
+  font: 15px/21px system-ui, sans-serif;
+}
+
+.cover.solid {
+  background: #302e2b;
+}
+
+main {
+  width: min(400px, 100%);
+  padding: 24px 16px 16px;
+  border-radius: 10px;
+  background: #262421;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 30%);
+  text-align: center;
+}
+
+main svg {
+  width: 80px;
+  height: 80px;
+}
+
+h1,
+h2,
+.button {
+  font-family: "Chess Sans", system-ui, sans-serif;
+  font-weight: 800;
+}
+
+h1 {
+  margin: 12px 0 8px;
+  color: #fff;
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+#reason,
+#return {
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+#clock {
+  margin-top: 24px;
+  padding: 12px;
+  border-radius: 5px;
+  background: rgb(0 0 0 / 20%);
+  color: #fff;
+  font-size: 48px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.settings {
+  text-align: left;
+}
+
+h2 {
+  margin-bottom: 20px;
+  color: #fff;
+  font-size: 20px;
+  text-align: center;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+}
+
+.row,
+label {
+  color: #fff;
+  font-weight: 700;
+}
+
+#pips {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0 20px;
+}
+
+#pips i {
+  flex: 1;
+  height: 8px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 10%);
+}
+
+#pips .lost {
+  background: #e02828;
+}
+
+.button {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(rgb(255 255 255 / 10%), rgb(255 255 255 / 5%));
+  color: rgb(255 255 255 / 85%);
+  font-size: 17px;
+  text-align: center;
+  text-align-last: center;
+  appearance: none;
+}
+
+.button.primary {
+  background: linear-gradient(#81b64c, #5d9948);
+  color: #fff;
+}
+
+#note {
+  min-height: 21px;
+  margin: 8px 0 12px;
+  font-size: 13px;
+  text-align: center;
+}
+
+.badge {
+  position: fixed;
+  right: 12px;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 14px 0 10px;
+  border: 0;
+  border-radius: 22px;
+  background: #262421;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 45%);
+  color: #fff;
+  font: 700 15px system-ui, sans-serif;
+}
+
+.badge svg {
+  width: 24px;
+  height: 24px;
+}

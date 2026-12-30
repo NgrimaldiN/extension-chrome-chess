@@ -1,5 +1,5 @@
 import { countdown } from "../day.js";
-import { formatDefeats, formatTime } from "../format.js";
+import { formatReturn } from "../format.js";
 import { isChessUrl } from "../games.js";
 
 const $ = (id) => document.getElementById(id);
@@ -7,8 +7,9 @@ const from = new URLSearchParams(location.search).get("from");
 const chessUrl = isChessUrl(from) ? from : "https://www.chess.com/";
 
 function renderLocked({ defeats, unlocksAt }) {
-  $("title").textContent = "Locked for today";
-  $("reason").textContent = `${formatDefeats(defeats)}. Back at ${formatTime(unlocksAt)}.`;
+  $("title").textContent = "No more chess today";
+  $("reason").textContent = `You lost ${defeats === 1 ? "1 game" : `${defeats} games`}.`;
+  $("return").textContent = `Back on ${formatReturn(unlocksAt)}.`;
   $("action").textContent = "Close tab";
   $("action").onclick = async () => chrome.tabs.remove((await chrome.tabs.getCurrent()).id);
 
@@ -23,8 +24,9 @@ function renderLocked({ defeats, unlocksAt }) {
 }
 
 function renderUnlocked() {
-  $("title").textContent = "Unlocked";
-  $("reason").textContent = "New day, back to zero.";
+  $("title").textContent = "You can play again";
+  $("reason").textContent = "Your losses are back to 0.";
+  $("return").hidden = true;
   $("clock").hidden = true;
   $("action").textContent = "Play";
   $("action").classList.add("primary");

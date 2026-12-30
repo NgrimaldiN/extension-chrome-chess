@@ -7,15 +7,17 @@ import {
   parseGameUrl,
   readArchivedGame,
   readGame,
+  recentGamesUrl,
+  recentLosses,
 } from "./games.js";
 import { changeLimit, resolveLimit } from "./limit.js";
 
 const CHESS_TABS = ["*://chess.com/*", "*://*.chess.com/*"];
-const ARCHIVE_INTERVAL_MS = 15_000;
+const LIST_INTERVAL_MS = 15_000;
 const FETCH_TIMEOUT_MS = 8_000;
 const FINISH_TRIES = 5;
 const WATCH_MS = 24 * 60 * 60 * 1000;
-const MAX_WATCHED = 20;
+const MAX_WATCHED = 60;
 const MAX_ACCOUNTS = 5;
 const COLD_TURKEY_HOST = "com.notiltchess.coldturkey";
 
@@ -52,16 +54,9 @@ async function fetchJson(url) {
   return response.json();
 }
 
-async function fetchArchive(usernames, force) {
-  const now = new Date();
-  const { archiveReadAt = 0 } = await chrome.storage.session.get("archiveReadAt");
-  if (!force && now - archiveReadAt < ARCHIVE_INTERVAL_MS) {
-    return [];
-  }
-
+async function fetchArchive(usernames, now) {
   const urls = usernames.flatMap((username) => archiveUrls(username, now));
   const months = await Promise.allSettled(urls.map(fetchJson));
-  await chrome.storage.session.set({ archiveReadAt: now.getTime() });
 
   return months.flatMap(({ value, reason }) => {
     if (reason) {
@@ -69,6 +64,27 @@ async function fetchArchive(usernames, force) {
     }
     return (value?.games ?? []).map((game) => readArchivedGame(game, usernames));
   });
+}
+
+// Finds the games lost on another device. The public archive says the same, but
+// it is heavier and can be many minutes late, so it is only the backup.
+async function fetchLosses(usernames) {
+  const now = new Date();
+  const { listReadAt = 0 } = await chrome.storage.session.get("listReadAt");
+  if (now - listReadAt < LIST_INTERVAL_MS) {
+    return { refs: [], games: [] };
+  }
+  await chrome.storage.session.set({ listReadAt: now.getTime() });
+
+  try {
+    const lists = await Promise.all(
+      usernames.map(async (name) => recentLosses(await fetchJson(recentGamesUrl(name)), name, now)),
+    );
+    return { refs: lists.flat(), games: [] };
+  } catch (error) {
+    console.warn("Recent games not read:", error);
+    return { refs: [], games: await fetchArchive(usernames, now) };
+  }
 }
 
 // The game-over window can open just before Chess.com marks the game as over.
@@ -83,8 +99,8 @@ async function fetchGame(ref, justEnded) {
 }
 
 // Every live game opened in a tab is followed until it ends, even if the player
-// leaves the page first: the archive can take many minutes to show it.
-async function readWatchedGames(usernames, finishedGameUrl) {
+// leaves the page first. Games lost elsewhere are read here too, for their hour.
+async function readWatchedGames(usernames, finishedGameUrl, lostRefs) {
   const { watchedGames = {} } = await chrome.storage.local.get("watchedGames");
   const now = Date.now();
   const watched = new Map(
@@ -93,7 +109,7 @@ async function readWatchedGames(usernames, finishedGameUrl) {
 
   const finished = parseGameUrl(finishedGameUrl);
   const tabs = await chrome.tabs.query({ url: CHESS_TABS });
-  for (const ref of [...tabs.map((tab) => parseGameUrl(tab.url)), finished]) {
+  for (const ref of [...lostRefs, ...tabs.map((tab) => parseGameUrl(tab.url)), finished]) {
     if (ref && !watched.has(ref.id)) {
       watched.set(ref.id, { kind: ref.kind, since: now, over: false });
     }
@@ -119,20 +135,18 @@ async function readWatchedGames(usernames, finishedGameUrl) {
   return games;
 }
 
-// Games opened in this browser are read directly, for an instant answer. The
-// archive catches the rest: games played on another device.
 async function countDefeats(finishedGameUrl) {
   const { today, defeatIds, locked, usernames } = await getState();
   if (locked || usernames.length === 0) {
     return;
   }
 
-  const games = (
-    await Promise.all([
-      fetchArchive(usernames, Boolean(finishedGameUrl)),
-      readWatchedGames(usernames, finishedGameUrl),
-    ])
-  ).flat();
+  // A game just ended here: read it alone, for an instant answer.
+  const lost = finishedGameUrl ? { refs: [], games: [] } : await fetchLosses(usernames);
+  const games = [
+    ...lost.games,
+    ...(await readWatchedGames(usernames, finishedGameUrl, lost.refs)),
+  ];
 
   // Keyed by game id: the same defeat seen twice still counts once.
   const ids = [...new Set([...defeatIds, ...defeatsOn(today, games)])];
@@ -166,7 +180,13 @@ async function rememberAccount(username) {
 
 // Locking
 
+// Tabs showing the notice leave by themselves once it is over.
+const noticeUntil = new Map();
+
 async function redirectIfLocked(tabId, url) {
+  if (Date.now() < (noticeUntil.get(tabId) ?? 0)) {
+    return;
+  }
   if (isChessUrl(url) && (await getState()).locked) {
     const from = encodeURIComponent(url);
     await chrome.tabs.update(tabId, { url: chrome.runtime.getURL(`src/lock/lock.html?from=${from}`) });
@@ -223,12 +243,23 @@ const handlers = {
     if (username) {
       await rememberAccount(username);
     }
+    if (gameOver) {
+      noticeUntil.set(tab.id, Date.now() + 30_000);
+    }
     await queueCount(gameOver ? url : null);
     await redirectAllTabs(tab.id);
-    return getState();
+
+    const state = await getState();
+    if (gameOver && state.locked) {
+      noticeUntil.set(tab.id, Date.now() + 5_000);
+    } else {
+      noticeUntil.delete(tab.id);
+    }
+    return state;
   },
 
   redirect({ url }, tab) {
+    noticeUntil.delete(tab.id);
     return redirectIfLocked(tab.id, url);
   },
 };

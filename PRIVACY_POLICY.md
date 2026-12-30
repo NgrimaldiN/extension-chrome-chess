@@ -19,7 +19,7 @@ In your browser, with Chrome's extension storage:
 
 - your limit and the Chess.com usernames seen signed in (five at most), until you remove the extension
 - the ids of the games lost today and the lock, replaced the next day
-- the ids of the games opened in the last 24 hours (twenty at most), to follow each one until its result is known
+- the ids of your recent defeats and of the games opened in this browser (sixty at most), each for 24 hours, to read each one until its result is known
 
 The only requests it makes go to Chess.com, to read your games. Nothing is sold or shared.
 

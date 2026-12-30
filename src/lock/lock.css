@@ -22,9 +22,14 @@ h1 {
   line-height: 1.1;
 }
 
+#reason,
+#return {
+  font-weight: 700;
+  text-wrap: balance;
+}
+
 #reason {
   margin-top: 8px;
-  font-weight: 700;
 }
 
 #clock {

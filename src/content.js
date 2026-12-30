@@ -68,9 +68,7 @@ const NOTICE_CSS = `
   }
 `;
 
-async function showNotice({ defeats, unlocksAt }) {
-  const time = new Date(unlocksAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-
+async function showNotice({ defeats }) {
   const notice = document.createElement("section");
   notice.id = "no-tilt";
   notice.role = "alert";
@@ -79,14 +77,19 @@ async function showNotice({ defeats, unlocksAt }) {
   notice.innerHTML = `
     <style>${NOTICE_CSS}</style>
     <div>
-      <h2>Locked for today</h2>
-      <p>${defeats === 1 ? "1 defeat" : `${defeats} defeats`}. Back at ${time}.</p>
+      <h2>No more chess today</h2>
+      <p>You lost ${defeats === 1 ? "1 game" : `${defeats} games`}.</p>
       <i></i>
     </div>`;
 
   document.body.append(notice);
   notice.showPopover();
-  await wait(NOTICE_MS);
+
+  // Leave once the bar has reached its end. It starts late on a busy page, and
+  // never moves in a hidden tab.
+  const bar = Promise.all(notice.getAnimations({ subtree: true }).map(({ finished }) => finished));
+  await Promise.all([wait(NOTICE_MS), Promise.race([bar, wait(NOTICE_MS + 1000)])]);
+  await wait(150);
 }
 
 let lastReport;
@@ -112,7 +115,10 @@ async function report() {
   const state = await chrome.runtime.sendMessage({ type: "pageChanged", ...page });
   if (state?.locked) {
     observer.disconnect();
-    await showNotice(state);
+    // Only after a game: any other page goes straight to the lock screen.
+    if (page.gameOver) {
+      await showNotice(state);
+    }
     await chrome.runtime.sendMessage({ type: "redirect", url: location.href });
   }
 }

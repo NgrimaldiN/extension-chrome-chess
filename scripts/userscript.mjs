@@ -1,7 +1,7 @@
 // Builds safari/no-tilt-chess.user.js, the single file the iPhone installs.
 import { readFileSync, writeFileSync } from "node:fs";
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const RAW = "https://raw.githubusercontent.com/NgrimaldiN/extension-chrome-chess/main/safari";
 const read = (path) => readFileSync(path, "utf8").trim();
 

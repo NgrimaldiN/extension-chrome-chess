@@ -155,85 +155,124 @@ function showOnTop(host) {
 }
 
 const lockScreen = createHost(`
-  <div class="cover solid">
-    <main>
-      ${PAWN}
-      <h1>No more chess today</h1>
-      <p id="reason"></p>
-      <p id="return"></p>
-      <p id="clock" role="timer"></p>
-    </main>
-  </div>`);
+  <main class="lock">
+    ${PAWN}
+    <h1>No more chess today</h1>
+    <p id="reason"></p>
+    <p id="return"></p>
+    <p id="clock" role="timer"></p>
+  </main>`);
 
 function showLock({ defeats, unlocksAt }) {
   const { host, $ } = lockScreen;
   $("#reason").textContent = `You lost ${defeats === 1 ? "1 game" : `${defeats} games`}.`;
   $("#return").textContent = `Back on ${formatReturn(unlocksAt)}.`;
   $("#clock").textContent = countdown(unlocksAt);
+  closeSettings();
   document.documentElement.style.overflow = "hidden";
-  settings.host.remove();
   badge.host.remove();
   showOnTop(host);
 }
 
 const settings = createHost(`
-  <div class="cover">
-    <main class="settings">
+  <div class="backdrop"></div>
+  <main class="sheet" role="dialog" aria-label="No Tilt Chess">
+    <div class="head">
+      ${PAWN}
       <h2>No Tilt Chess</h2>
-      <p class="row"><span>Losses today</span> <strong id="count"></strong></p>
-      <div id="pips" aria-hidden="true"></div>
-      <label for="limit">Limit per day</label>
-      <select class="button" id="limit"></select>
-      <p id="note"></p>
-      <button class="button" id="close">Close</button>
-    </main>
-  </div>`);
+      <button id="close" aria-label="Close">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+    <p class="row"><span>Losses today</span> <span id="count"></span></p>
+    <div id="pips" aria-hidden="true"></div>
+    <p class="row">Limit per day</p>
+    <div id="limits"></div>
+    <p id="note"></p>
+    <button id="save"></button>
+  </main>`);
 
-function showSettings() {
-  const { host, $ } = settings;
-  const { chosen, defeats, limit, nextLimit, usernames } = getState();
+// The number tapped but not saved yet: a slip of the thumb must not lock a day.
+let picked = null;
+
+function limitNote({ chosen, limit, nextLimit, usernames }) {
+  if (usernames.length === 0) {
+    return "Sign in to Chess.com to start.";
+  }
+  if (!chosen) {
+    return "How many games can you lose in a day?";
+  }
+  if (picked !== (nextLimit ?? limit)) {
+    return picked === limit ? "Your limit stays the same." : `Still ${formatLosses(limit)} today.`;
+  }
+  return nextLimit ? `${limit} today, ${nextLimit} from tomorrow.` : "If you change it, it starts tomorrow.";
+}
+
+function renderSettings() {
+  const { $ } = settings;
+  const state = getState();
+  const { chosen, defeats, limit, nextLimit, usernames } = state;
+  const saved = chosen ? (nextLimit ?? limit) : null;
+  picked ??= saved;
 
   $("#count").textContent = chosen ? `${defeats} / ${limit}` : defeats;
+  $("#pips").hidden = !chosen;
   $("#pips").replaceChildren(
-    ...Array.from({ length: chosen ? limit : 0 }, (_, i) => {
+    ...Array.from({ length: limit }, (_, i) => {
       const pip = document.createElement("i");
       pip.classList.toggle("lost", i < defeats);
       return pip;
     }),
   );
 
-  const select = $("#limit");
-  select.classList.toggle("primary", !chosen);
-  select.replaceChildren();
-  if (!chosen) {
-    select.add(new Option("Choose a limit", ""));
-    select.options[0].disabled = true;
-  }
-  for (let n = chosen ? 1 : lowestFirstLimit(defeats); n <= MAX_LIMIT; n += 1) {
-    select.add(new Option(formatLosses(n), n));
-  }
-  select.value = chosen ? (nextLimit ?? limit) : "";
+  const lowest = chosen ? 1 : lowestFirstLimit(defeats);
+  $("#limits").replaceChildren(
+    ...Array.from({ length: MAX_LIMIT }, (_, i) => {
+      const button = document.createElement("button");
+      button.textContent = i + 1;
+      button.disabled = usernames.length === 0 || i + 1 < lowest;
+      button.ariaPressed = String(i + 1 === picked);
+      button.onclick = () => {
+        picked = i + 1;
+        renderSettings();
+      };
+      return button;
+    }),
+  );
 
-  $("#note").textContent = nextLimit
-    ? `${limit} today, ${nextLimit} from tomorrow.`
-    : chosen
-      ? "If you change it, it starts tomorrow."
-      : usernames.length
-        ? ""
-        : "Sign in to Chess.com to start.";
+  $("#note").textContent = limitNote(state);
+  $("#save").textContent = chosen && picked !== limit ? "Start tomorrow" : "Set limit";
+  $("#save").disabled = picked === null || picked === saved;
+  // The first time, there is nothing to go back to.
   $("#close").hidden = !chosen && usernames.length > 0;
-  showOnTop(host);
 }
 
-settings.$("#limit").addEventListener("change", ({ target }) => {
-  const changed = changeLimit({ ...getState(), value: Number(target.value) });
+function showSettings() {
+  picked = null;
+  renderSettings();
+  document.documentElement.style.overflow = "hidden";
+  showOnTop(settings.host);
+}
+
+function closeSettings() {
+  document.documentElement.style.overflow = "";
+  settings.host.remove();
+}
+
+settings.$("#save").addEventListener("click", () => {
+  const changed = changeLimit({ ...getState(), value: picked });
   if (changed) {
     save({ settings: changed });
   }
-  showSettings();
+  closeSettings();
   render();
 });
-settings.$("#close").addEventListener("click", () => settings.host.remove());
+settings.$("#close").addEventListener("click", closeSettings);
+settings.$(".backdrop").addEventListener("click", () => {
+  if (!settings.$("#close").hidden) {
+    closeSettings();
+  }
+});
 
 const badge = createHost(`<button class="badge" aria-label="No Tilt Chess">${PAWN}<span></span></button>`);
 badge.$("button").addEventListener("click", showSettings);

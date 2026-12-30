@@ -16,6 +16,17 @@ Then open Chess.com, click the extension's icon and choose your limit. By defaul
 - If you change your limit, the new one starts the next day.
 - Your data is only sent to Chess.com ([privacy policy](PRIVACY_POLICY.md)).
 
+## On iPhone
+
+Chrome extensions don't work on iPhone, so this version is for Safari.
+
+1. Install [Userscripts](https://apps.apple.com/app/userscripts/id1463298887), a free app, and open it once.
+2. In Settings, go to Apps, Safari, Extensions. Turn on Userscripts and allow it on all websites.
+3. In Safari, open [this file](https://raw.githubusercontent.com/NgrimaldiN/extension-chrome-chess/main/safari/no-tilt-chess.user.js). Tap the button next to the address, then Userscripts, then install.
+4. Open Chess.com in Safari and choose your limit.
+
+It locks Chess.com in Safari only, not in the app or in other browsers.
+
 Found a bug? [Tell me here](https://github.com/NgrimaldiN/extension-chrome-chess/issues).
 
 If you appreciate my work, a star would mean a lot to me!

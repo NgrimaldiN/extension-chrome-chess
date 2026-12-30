@@ -7,6 +7,7 @@ There is no build step. Clone the repo, open `chrome://extensions`, turn on Deve
 ```bash
 npm run check     # syntax and tests
 npm run package   # zip for the Chrome Web Store, in dist/
+npm run userscript   # iPhone version, in safari/
 ```
 
 ## How it works
@@ -14,6 +15,10 @@ npm run package   # zip for the Chrome Web Store, in dist/
 `src/content.js` watches the page for the game-over window and tells `src/background.js`, which asks Chess.com who won. Once a minute, the background script also checks the games you opened, until they end, and your list of recent games, for those played elsewhere. If that list can't be read, it falls back to the public archive, which can be many minutes late. Each game is counted once, by its id.
 
 The day runs from 7:00 to 7:00: a game lost at 1 a.m. counts for the evening before. At the limit, every Chess.com tab is sent to `src/lock/lock.html`.
+
+## iPhone
+
+`safari/no-tilt-chess.user.js` is built from `src/` and `safari/main.js`, so both versions count the same way. It keeps its own limit. Raise `VERSION` in `scripts/userscript.mjs` when it changes, or phones won't update.
 
 ## Cold Turkey
 

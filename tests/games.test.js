@@ -9,6 +9,7 @@ import {
   parseGameUrl,
   readArchivedGame,
   readGame,
+  recentLosses,
 } from "../src/games.js";
 
 process.env.TZ = "Europe/Paris";
@@ -48,6 +49,8 @@ test("parseGameUrl reads live and daily games", () => {
     id: "123",
   });
   assert.deepEqual(parseGameUrl("https://www.chess.com/game/987"), { kind: "live", id: "987" });
+  assert.deepEqual(parseGameUrl("https://www.chess.com/live/game/987"), { kind: "live", id: "987" });
+  assert.deepEqual(parseGameUrl("https://www.chess.com/daily/game/5"), { kind: "daily", id: "5" });
   assert.equal(parseGameUrl("https://www.chess.com/play/online"), null);
   assert.equal(parseGameUrl("https://www.chess.com/analysis/game/live/1"), null);
   assert.equal(parseGameUrl("not a url"), null);
@@ -116,5 +119,32 @@ test("archiveUrls adds last month on the first morning of a month", () => {
   ]);
   assert.deepEqual(archiveUrls("MyAccount", new Date(2026, 9, 16, 19)), [
     "https://api.chess.com/pub/player/myaccount/games/2026/10",
+  ]);
+});
+
+test("recentLosses keeps my recent defeats against people", () => {
+  const now = new Date("2026-12-30T16:00:00+01:00");
+  const game = (id, extra) => ({
+    id,
+    isLive: true,
+    gameEndTime: "Dec 30, 2026",
+    user1: { username: "rival" },
+    user2: { username: "MyAccount" },
+    user1Result: 1,
+    user2Result: 0,
+    ...extra,
+  });
+  const data = [
+    game(1),
+    game(2, { isLive: false }),
+    game(3, { user1Result: 0, user2Result: 1 }),
+    game(4, { user1Result: 0.5, user2Result: 0.5 }),
+    game(5, { isVsComputer: true }),
+    game(6, { gameEndTime: "Dec 27, 2026" }),
+  ];
+
+  assert.deepEqual(recentLosses({ data }, "myaccount", now), [
+    { kind: "live", id: "1" },
+    { kind: "daily", id: "2" },
   ]);
 });

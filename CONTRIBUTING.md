@@ -11,7 +11,7 @@ npm run package   # zip for the Chrome Web Store, in dist/
 
 ## How it works
 
-`src/content.js` watches the page for the game-over window and tells `src/background.js`, which asks Chess.com who won. Once a minute, the background script also reads your public game archive, to catch abandoned games and games played elsewhere. Each game is counted once, by its id.
+`src/content.js` watches the page for the game-over window and tells `src/background.js`, which asks Chess.com who won. Once a minute, the background script also checks the games you opened, until they end, and your list of recent games, for those played elsewhere. If that list can't be read, it falls back to the public archive, which can be many minutes late. Each game is counted once, by its id.
 
 The day runs from 7:00 to 7:00: a game lost at 1 a.m. counts for the evening before. At the limit, every Chess.com tab is sent to `src/lock/lock.html`.
 

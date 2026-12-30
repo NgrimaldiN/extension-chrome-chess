@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "No Tilt Chess",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Set a daily defeat limit on Chess.com. Once you reach it, the site locks until morning.",
   "permissions": [
     "storage",

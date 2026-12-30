@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: December 29, 2026
+Last updated: December 30, 2026
 
 No Tilt Chess has no server, no account, no analytics and no ads. I never receive any data from it.
 
@@ -19,6 +19,7 @@ In your browser, with Chrome's extension storage:
 
 - your limit and the Chess.com usernames seen signed in (five at most), until you remove the extension
 - the ids of the games lost today and the lock, replaced the next day
+- the ids of your recent defeats and of the games opened in this browser (sixty at most), each for 24 hours, to read each one until its result is known
 
 The only requests it makes go to Chess.com, to read your games. Nothing is sold or shared.
 

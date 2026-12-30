@@ -1,20 +1,20 @@
-import { formatDefeats, formatTime } from "../format.js";
+import { formatLosses, formatShortReturn } from "../format.js";
 import { lowestFirstLimit, MAX_LIMIT } from "../limit.js";
 
 const $ = (id) => document.getElementById(id);
 
 function statusText({ locked, unlocksAt, usernames }) {
   if (locked) {
-    return `Locked until ${formatTime(unlocksAt)}`;
+    return `Locked until ${formatShortReturn(unlocksAt)}`;
   }
-  return usernames.length ? "Defeats today" : "Sign in to Chess.com to start";
+  return usernames.length ? "Losses today" : "Sign in to Chess.com to start";
 }
 
 function noteText({ chosen, limit, nextLimit }) {
   if (!chosen) {
-    return `Until you choose, ${formatDefeats(limit)} locks Chess.com.`;
+    return `If you don't choose, it's ${formatLosses(limit)}.`;
   }
-  return nextLimit ? `${limit} today, ${nextLimit} from tomorrow.` : "Changes apply tomorrow.";
+  return nextLimit ? `${limit} today, ${nextLimit} from tomorrow.` : "If you change it, it starts tomorrow.";
 }
 
 function render(state) {
@@ -41,7 +41,7 @@ function render(state) {
     select.options[0].disabled = true;
   }
   for (let n = chosen ? 1 : lowestFirstLimit(defeats); n <= MAX_LIMIT; n += 1) {
-    select.add(new Option(formatDefeats(n), n));
+    select.add(new Option(formatLosses(n), n));
   }
   select.value = chosen ? (nextLimit ?? limit) : "";
 }

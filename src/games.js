@@ -20,14 +20,16 @@ export function isChessUrl(url) {
   return /^https?:$/.test(protocol) && /(^|\.)chess\.com$/.test(hostname);
 }
 
-// "/game/live/123", "/game/daily/123" or "/game/123" -> { kind, id }
+// "/game/live/123", "/live/game/123" or "/game/123" -> { kind, id }
 export function parseGameUrl(url) {
   if (!isChessUrl(url)) {
     return null;
   }
 
-  const match = new URL(url).pathname.match(/^\/game\/(?:(live|daily)\/)?(\d+)(?:\/|$)/);
-  return match && { kind: match[1] ?? "live", id: match[2] };
+  const match = new URL(url).pathname.match(
+    /^\/(?:game\/(?:(live|daily)\/)?|(live|daily)\/game\/)(\d+)(?:\/|$)/,
+  );
+  return match && { kind: match[1] ?? match[2] ?? "live", id: match[3] };
 }
 
 export function gameApiUrl({ kind, id }) {
@@ -48,6 +50,11 @@ export function archiveUrls(username, now) {
 
   const player = encodeURIComponent(username.toLowerCase());
   return [...months].sort().map((month) => `https://api.chess.com/pub/player/${player}/games/${month}`);
+}
+
+export function recentGamesUrl(username) {
+  const query = new URLSearchParams({ locale: "en", username, page: 1, gameResult: "", timeSort: "desc" });
+  return `https://www.chess.com/callback/games/extended-archive?${query}`;
 }
 
 function findPlayer(players, usernames) {
@@ -83,4 +90,19 @@ export function defeatsOn(day, games) {
   return games
     .filter((game) => game?.lost && dayOf(new Date(game.endTime * 1000)) === day)
     .map((game) => game.id);
+}
+
+// The recent list only gives the date a game ended, not the hour: enough to
+// know which games to read, not to count them.
+export function recentLosses({ data }, username, now) {
+  const oldest = now.getTime() - 48 * 60 * 60 * 1000;
+
+  return data
+    .filter((game) => {
+      const first = game.user1.username.toLowerCase() === username.toLowerCase();
+      const result = first ? game.user1Result : game.user2Result;
+      const isBot = game.isVsComputer || game.isVsCoach;
+      return result === 0 && !isBot && Date.parse(game.gameEndTime) >= oldest;
+    })
+    .map((game) => ({ kind: game.isLive ? "live" : "daily", id: String(game.id) }));
 }
